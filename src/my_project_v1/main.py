@@ -5,7 +5,6 @@ from contextlib import asynccontextmanager
 from typing import Any
 
 import bm25s
-import uvicorn
 from fastapi import FastAPI, Request
 
 from configs.config import CHROMADB_PATH, CHUNK_IDS_PATH, INDEX_PATH, MODEL_NAME

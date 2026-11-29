@@ -1,59 +1,31 @@
 from openai import AsyncOpenAI
-from ragas.llms import llm_factory
 from ragas.embeddings.base import embedding_factory
-from ragas.metrics.collections import Faithfulness,AnswerRelevancy
-from typing import Any 
+from ragas.llms import llm_factory
+from ragas.metrics.collections import AnswerRelevancy, Faithfulness
 
-# Setup LLM
-client = AsyncOpenAI(
-    api_key=""
-    )
+from configs.config import require_env
+
+client = AsyncOpenAI(api_key=require_env("OPENAI_API_KEY"))
 llm = llm_factory("gpt-4o-mini", client=client)
 
 
-
-async def ragas_faithfulness(
-        query:str,
-        response:str,
-        context:list[dict[str,Any]]
-        ):
-    #get retrieved context as list of texts 
-    retrieved_context=[re_context["document"] for re_context in context]
-    # Create metric
+async def ragas_faithfulness(query: str, response: str, context: list[dict]):
+    retrieved_context = [item["document"] for item in context]
     scorer = Faithfulness(llm=llm)
-    # Evaluate
     result = await scorer.ascore(
         user_input=query,
         response=response,
-        retrieved_contexts=retrieved_context
-        )
-    print(f"Faithfulness Score: {result.value}")
-
+        retrieved_contexts=retrieved_context,
+    )
     return result.value
 
 
-
-async def ragas_answer_relevancy(
-        query:str,
-        response:str
-        ):
-    #Create embedding
+async def ragas_answer_relevancy(query: str, response: str):
     embeddings = embedding_factory(
-        "openai", 
-        model="text-embedding-3-small", 
-        client=client
-        )
-    # Create metric
-    scorer = AnswerRelevancy(
-        llm=llm, 
-        embeddings=embeddings
-        )
-    # Evaluate
-    result = await scorer.ascore(
-        user_input=query,
-        response=response
-        )
-    
-    print(f"Answer Relevancy Score: {result.value}")
-
+        "openai",
+        model="text-embedding-3-small",
+        client=client,
+    )
+    scorer = AnswerRelevancy(llm=llm, embeddings=embeddings)
+    result = await scorer.ascore(user_input=query, response=response)
     return result.value

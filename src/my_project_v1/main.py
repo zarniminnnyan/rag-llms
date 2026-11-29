@@ -210,48 +210,78 @@ def home():
 
 @app.post("/retrieve/semantic", response_model=QueryResponse)
 async def semantic_retrieve(request: Request, query_request: QueryRequest):
+    rewritten_query=await query_processor(query=query_request.query)
     results = request.app.state.query_retrieve.retrieve_query(
-        query_request.query,
+        rewritten_query,
         top_k=query_request.top_k,
     )
 
-    return QueryResponse(query=query_request.query, results=results)
+    return QueryResponse(
+        query=query_request.query, 
+        results={
+            "rewritten-query":rewritten_query,
+            "results":results
+            }
+            )
 
 
 @app.post("/retrieve/bm25", response_model=QueryResponse)
 async def bm25_query_retrieval(request: Request, query_request: QueryRequest):
+    rewritten_query=await query_processor(query=query_request.query)
     results = bm25_retrieve(
-        query=query_request.query,
+        query=rewritten_query,
         top_k=query_request.top_k,
         bm25_retriever=request.app.state.bm25_retriever,
         chunk_metadata=request.app.state.chunk_metadata,
     )
 
-    return QueryResponse(query=query_request.query, results=results)
+    return QueryResponse(
+        query=query_request.query, 
+        results={
+            "rewritten-query":rewritten_query,
+            "results":results
+            }
+            )
 
 
 @app.post("/retrieve/rrf-hybrid", response_model=QueryResponse)
 async def rrf_hybrid_search(request: Request, query_request: QueryRequest):
+
+    rewritten_query=await query_processor(query=query_request.query)
     rankings = await retrieve_hybrid_candidates(
         request=request,
-        query=query_request.query,
+        query=rewritten_query,
         top_k=query_request.top_k,
     )
     results = reciprocal_rank_fusion(rankings=rankings)
 
-    return QueryResponse(query=query_request.query, results=results)
+    return QueryResponse(
+        query=query_request.query, 
+        results={
+            "rewritten-query":rewritten_query,
+            "results":results
+            }
+            )
 
 
 @app.post("/retrieve/rerank", response_model=QueryResponse)
 async def rerank_search(request: Request, query_request: ReRankRequest):
+
+    rewritten_query=await query_processor(query=query_request.query)
     results = await retrieve_reranked_results(
         request=request,
-        query=query_request.query,
+        query=rewritten_query,
         top_k=query_request.top_k,
         rerank_top_k=query_request.rerank_top_k,
     )
 
-    return QueryResponse(query=query_request.query, results=results)
+    return QueryResponse(
+        query=query_request.query, 
+        results={
+            "rewritten-query":rewritten_query,
+            "results":results
+            }
+              )
 
 
 @app.post("/reranker/evaluation", response_model=QueryResponse)

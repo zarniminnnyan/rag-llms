@@ -1,6 +1,5 @@
 import os
 import bm25s
-
 from langchain_core.documents import Document
 from typing import Callable,Any
 

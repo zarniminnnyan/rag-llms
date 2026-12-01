@@ -1,35 +1,73 @@
-def hit_rate_at_k(retrieved_docs_ids: list[str], relevant_chunks: list[str]):
-    return int(any(doc_id in relevant_chunks for doc_id in retrieved_docs_ids))
+def hit_rate_at_k(
+        retrieved_docs_ids: list[str],
+        relevant_chunks: list[str]
+        ):
+    return int(
+        any(
+            doc_id in relevant_chunks
+            for doc_id in retrieved_docs_ids
+            )
+            )
 
 
-def precision_at_k(retrieved_docs_ids: list[str], relevant_chunks: list[str]):
+def precision_at_k(
+        retrieved_docs_ids: list[str],
+        relevant_chunks: list[str]
+        ):
+    
     if not retrieved_docs_ids:
         return 0.0
-    hits = sum(doc_id in relevant_chunks for doc_id in retrieved_docs_ids)
+    hits = sum(
+        doc_id in relevant_chunks 
+        for doc_id in retrieved_docs_ids
+        )
+    
     return hits / len(retrieved_docs_ids)
 
 
-def recall_at_k(retrieved_docs_ids: list[str], relevant_chunks: list[str]):
+def recall_at_k(
+        retrieved_docs_ids: list[str],
+        relevant_chunks: list[str]
+        ):
     if not relevant_chunks:
         return 0.0
-    hits = len(set(retrieved_docs_ids) & set(relevant_chunks))
+    hits = len(
+        set(retrieved_docs_ids) 
+        & set(relevant_chunks)
+        )
+    
     return hits / len(set(relevant_chunks))
 
 
-def f1_at_k(precision: float, recall: float):
+def f1_at_k(
+        precision: float,
+        recall: float
+        ):
     if precision + recall == 0:
         return 0.0
+    
     return 2 * precision * recall / (precision + recall)
 
 
-def mrr_at_k(retrieved_docs_ids: list[str], relevant_chunks: list[str]):
-    for rank, retrieved_id in enumerate(retrieved_docs_ids, start=1):
+def mrr_at_k(
+        retrieved_docs_ids: list[str],
+        relevant_chunks: list[str]
+        ):
+    for rank, retrieved_id in enumerate(
+        retrieved_docs_ids,
+        start=1
+        ):
+
         if retrieved_id in relevant_chunks:
             return 1 / rank
     return 0.0
 
 
-def AP_at_k(retrieved_docs_ids: list[str], relevant_chunks: list[str], top_k: int):
+def AP_at_k(
+        retrieved_docs_ids: list[str],
+        relevant_chunks: list[str],
+        top_k: int
+        ):
     if not relevant_chunks:
         return 0.0
 
@@ -45,7 +83,10 @@ def AP_at_k(retrieved_docs_ids: list[str], relevant_chunks: list[str], top_k: in
     return ap_num / len(set(relevant_chunks))
 
 
-def ndcg_at_k(relevant_scores: dict, retrieved_docs_ids: list[str]) -> float:
+def ndcg_at_k(
+        relevant_scores: dict, 
+        retrieved_docs_ids: list[str]
+        ) -> float:
     import math
 
     dcg_rels = relevant_scores["relevance_scores"]

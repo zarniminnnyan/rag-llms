@@ -21,3 +21,11 @@ MODEL_NAME="gpt-6-luna"
 CHROMADB_PATH="../VectorStore/Chromadb"
 INDEX_PATH="../BM25/BM25_INDEX"
 CHUNK_IDS_PATH="../CHUNKS_ID/CHUNK_IDs"
+PARENT_CHUNKS_PATH="../PARENT_CHUNKS"
+
+#Write pdf/docs names here. Use '' to align with metadata
+FILE_TYPES={
+    "book":['48 laws of power.pdf'],
+    "faq": ['core faq.pdf'],
+    "technical_post": ['chunking strategies.pdf']
+    }

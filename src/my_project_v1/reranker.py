@@ -7,8 +7,15 @@ co = cohere.AsyncClientV2(api_key=require_env("COHERE_API_KEY"))
 RERANK_MODEL = "rerank-v4.0-fast"
 
 
-async def rerank_with_cohere(query: str, rankings: list[list[dict]], k: int = 10):
-    candidates = reciprocal_rank_fusion(rankings=rankings, k=k)
+async def rerank_with_cohere(
+    query: str,
+    rankings: list[list[dict]], 
+    k: int = 10
+    ):
+    candidates = reciprocal_rank_fusion(
+        rankings=rankings, 
+        k=k
+        )
     if not candidates:
         return []
 

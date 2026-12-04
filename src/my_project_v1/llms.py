@@ -12,6 +12,7 @@ async def generate(model_name: str, prompt: str, query: str):
             {"role": "system", "content": prompt},
             {"role": "user", "content": query},
         ],
+        max_output_tokens=2000,
     )
     return response.output_text
 
@@ -23,6 +24,7 @@ async def generate_stream(model_name: str, prompt: str, query: str):
             {"role": "system", "content": prompt},
             {"role": "user", "content": query},
         ],
+        max_output_tokens=2000,
         stream=True,
     )
 

@@ -1,5 +1,6 @@
 import argparse
 import json
+import os 
 
 from my_project_v1.chunker import LangchainProcessor
 from my_project_v1.embedding import EmbeddingManager
@@ -59,7 +60,11 @@ def collect_chunks(chunked_docs: dict):
     return all_chunks, parent_store
 
 
-def documents_processor(build_search: str, chunk_size: int, overlap_size: int):
+def documents_processor(
+        build_search: str, 
+        chunk_size: int, 
+        overlap_size: int
+        ):
 
     langchain_processor = LangchainProcessor(
         chunk_size=chunk_size,
@@ -74,9 +79,11 @@ def documents_processor(build_search: str, chunk_size: int, overlap_size: int):
     chunked_docs = langchain_processor.split_documents(documents_list)
     all_chunks, parent_store = collect_chunks(chunked_docs)
 
-    if parent_store:
-        with open(PARENT_CHUNKS_PATH, "w", encoding="utf-8") as f:
-            json.dump(parent_store, f, ensure_ascii=False, indent=2)
+    if parent_store and build_search=="chromadb":
+        print("written the parent id ....\n")
+        os.makedirs(PARENT_CHUNKS_PATH,exist_ok=True)
+        with open(os.path.join(PARENT_CHUNKS_PATH,"parent_chunks.json"), "w", encoding="utf-8") as f:
+            json.dump(parent_store, f, ensure_ascii=False, indent=4)
         print(f"Parent chunks saved to {PARENT_CHUNKS_PATH}\n")
 
     # Always rewrite so the ids match the chunks built in this run

@@ -15,7 +15,8 @@ def write_chunk_info(chunks:list[Document], chunk_ids_path: str) -> None:
 
     hybrid_info = {
     f"chunk_{idx}": {
-         "chunk_id": f"chunk_{idx}",
+        "chunk_id": f"chunk_{idx}",
+        "parent_id":chunk.metadata.get("parent_id",None),
         "source": chunk.metadata.get("source"),
         "page": chunk.metadata.get("page"),
         "text": chunk.page_content
@@ -26,6 +27,7 @@ def write_chunk_info(chunks:list[Document], chunk_ids_path: str) -> None:
     chunk_info=[
           {
                 "chunk_id": f"chunk_{idx}",
+                "parent_id":chunk.metadata.get("parent_id",None),
                 "source": chunk.metadata.get("source"),
                 "page": chunk.metadata.get("page"),
                 f"text":chunk.page_content
@@ -81,9 +83,7 @@ def get_chunk_ids(CHUNK_PATH:str):
 
 def get_ground_truth(GROUND_TRUTH_PATH:str):
      # Load ground truth
-        try:
-            if not os.path.isdir(GROUND_TRUTH_PATH):
-                raise FileNotFoundError("Ground truth directory does not exist")
+        if os.path.isdir(GROUND_TRUTH_PATH):
 
             # for ground truth validation
             with open(
@@ -94,10 +94,8 @@ def get_ground_truth(GROUND_TRUTH_PATH:str):
                 ground_truth_metadata = json.load(f)
     
             print("loaded ground truth successfully ...\n")
-    
-        except (FileNotFoundError, json.JSONDecodeError) as e:
-            raise RuntimeError(
-                f"file doesn't exist or corrupted. check your files: {e}"
-            ) from e 
+            return ground_truth_metadata
 
-        return ground_truth_metadata
+        else: 
+             return None 
+

@@ -7,7 +7,7 @@ from typing import Any
 import bm25s
 from fastapi import FastAPI, Request
 
-from configs.config import CHROMADB_PATH, CHUNK_IDS_PATH, INDEX_PATH, MODEL_NAME
+from configs.config import CHROMADB_PATH, CHUNK_IDS_PATH, INDEX_PATH, MODEL_NAME,GROUND_TRUTH_PATH
 from my_project_v1.bm25_search import bm25_retrieve
 from my_project_v1.embedding import EmbeddingManager
 from my_project_v1.evaluate import (
@@ -49,7 +49,13 @@ async def lifespan(app: FastAPI):
     )
 
     app.state.chunk_metadata, _ = get_chunk_ids(CHUNK_IDS_PATH)
-    app.state.ground_truth = get_ground_truth(CHUNK_IDS_PATH)
+
+    
+    app.state.ground_truth = get_ground_truth(GROUND_TRUTH_PATH)
+
+    if not app.state.ground_truth: 
+        print("[WARNING] Ground truth json dataset will be needed to run evaluation API endpoint")
+    
 
     app.state.query_retrieve = SemanticSearchRetrieval(
         vectorstore=app.state.vectorstore_db,
@@ -153,7 +159,7 @@ Answer the query by relying on the provided context precisely.
 Don't provide external knowledge outside the context.
 If you don't know the answer, you say so. 
 The conversation flow must be friendly.
-Use 100 words of answer for one query.
+Use 200 words of answer for one query.
 Use different output each time for the same query.
 
 Context:
@@ -194,21 +200,22 @@ async def query_processor(query:str) -> str:
 
 
 
-async def generate_context_answer(query: str, context: list[dict[str, Any]]):
+async def generate_context_answer(
+        query: str, 
+        context: list[dict[str, Any]]
+        ):
     return await generate(
         model_name=MODEL_NAME,
         prompt=build_context_prompt(context),
         query=query,
     )
 
-
-@app.get("/")
-def home():
-    return {"message": "Hello"}
-
-
 @app.post("/retrieve/semantic", response_model=QueryResponse)
-async def semantic_retrieve(request: Request, query_request: QueryRequest):
+async def semantic_retrieve(
+    request: Request,
+    query_request: QueryRequest
+    ):
+    
     rewritten_query=await query_processor(query=query_request.query)
     results = request.app.state.query_retrieve.retrieve_query(
         rewritten_query,
@@ -225,7 +232,10 @@ async def semantic_retrieve(request: Request, query_request: QueryRequest):
 
 
 @app.post("/retrieve/bm25", response_model=QueryResponse)
-async def bm25_query_retrieval(request: Request, query_request: QueryRequest):
+async def bm25_query_retrieval(
+    request: Request,
+    query_request: QueryRequest
+      ):
     rewritten_query=await query_processor(query=query_request.query)
     results = bm25_retrieve(
         query=rewritten_query,

@@ -61,8 +61,7 @@ class ChunkingStrategies:
 
         for parent_chunk in parent_chunk_docs:
             # Unique id so children can point back to their parent
-            parent_chunk.metadata["id"] = str(uuid.uuid4())
-
+            parent_chunk.metadata["id"] = str(uuid.uuid4().hex[:8])
             child_chunk_docs = child_splitter.split_documents([parent_chunk])
 
             for child_chunk in child_chunk_docs:

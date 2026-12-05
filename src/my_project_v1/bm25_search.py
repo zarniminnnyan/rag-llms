@@ -43,6 +43,7 @@ def build_bm25_index(
     print(f"BM25 index saved to: {index_path}")
 
 
+
 def bm25_retrieve(
     query: str,
     top_k: int,
@@ -56,10 +57,11 @@ def bm25_retrieve(
         show_progress=False
     )
 
-    # Search
+    # Retrieve more child chunks because duplicates
+    # may be removed during parent-level deduplication.
     indices, scores = bm25_retriever.retrieve(
         query_tokens,
-        k=top_k
+        k=min(len(chunk_metadata), top_k * 3)
     )
 
     # Load parent chunks
@@ -74,32 +76,56 @@ def bm25_retrieve(
         with open(parent_chunks_file, "r", encoding="utf-8") as f:
             loaded_parent_chunk = json.load(f)
 
-    # Build BM25 results
-    results = []
+    # Deduplicate parent chunks
+    unique_parents = {}
 
-    for rank, (doc_idx, score) in enumerate(
-        zip(indices[0], scores[0])
-    ):
+    for doc_idx, score in zip(indices[0], scores[0]):
 
         metadata = chunk_metadata[int(doc_idx)]
-
         parent_id = metadata.get("parent_id")
-        parent_record = loaded_parent_chunk.get(parent_id)
 
-        retrieved_document = (
-            parent_record.get("content", metadata.get("text", ""))
-            if isinstance(parent_record, dict)
-            else metadata.get("text", "")
-        )
+        # Use parent_id for hierarchical chunks.
+        # Fall back to chunk_id for documents without parents.
+        unique_id = parent_id or metadata.get("chunk_id")
 
-        results.append({
-            "document": retrieved_document,
-            "bm25_score": float(score),
-            "page": metadata.get("page"),
-            "source": metadata.get("source"),
-            "chunk_id": metadata.get("chunk_id"),
-            "parent_id": parent_id,
-            "rank": rank + 1,
-        })
+        if unique_id is None:
+            continue
+
+        # Keep only the highest-scoring child for each parent
+        if (
+            unique_id not in unique_parents
+            or float(score) > unique_parents[unique_id]["bm25_score"]
+        ):
+
+            parent_record = loaded_parent_chunk.get(parent_id)
+
+            retrieved_document = (
+                parent_record.get(
+                    "content",
+                    metadata.get("text", "")
+                )
+                if isinstance(parent_record, dict)
+                else metadata.get("text", "")
+            )
+
+            unique_parents[unique_id] = {
+                "document": retrieved_document,
+                "bm25_score": float(score),
+                "page": metadata.get("page"),
+                "source": metadata.get("source"),
+                "chunk_id": metadata.get("chunk_id"),
+                "parent_id": parent_id,
+            }
+
+    # Sort by highest BM25 score
+    results = sorted(
+        unique_parents.values(),
+        key=lambda x: x["bm25_score"],
+        reverse=True
+    )[:top_k]
+
+    # Assign final ranks
+    for rank, result in enumerate(results, start=1):
+        result["rank"] = rank
 
     return results

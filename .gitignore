@@ -33,6 +33,7 @@ Thumbs.db
 # ChromaDB and BM25
 BM25/
 CHUNK_IDS/
+PARENT_CHUNKS/
 VectorStore/
 
 

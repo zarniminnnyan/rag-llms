@@ -31,7 +31,6 @@ class SemanticSearchRetrieval:
             with open(parent_chunks_file, "r", encoding="utf-8") as f:
                 self.parent_chunks = json.load(f)
 
-        
     def retrieve_query(
         self,
         query: str,
@@ -59,13 +58,14 @@ class SemanticSearchRetrieval:
             return []
 
         output = []
+        unique_parents = set()
 
         ids = results["ids"][0]
         documents = results["documents"][0]
         metadatas = results["metadatas"][0]
         distances = results["distances"][0]
 
-        for rank, (document, metadata, distance, chunk_id) in enumerate(
+        for _ , (document, metadata, distance, chunk_id) in enumerate(
             zip(documents, metadatas, distances, ids),
             start=1
         ):
@@ -79,13 +79,21 @@ class SemanticSearchRetrieval:
 
             # Retrieve parent chunk
             parent_id = metadata.get("parent_id")
+
+            # Prevent duplicate parent IDs
+            unique_id = parent_id or chunk_id
+
+            if unique_id in unique_parents:
+                continue
+
+            unique_parents.add(unique_id)
+
             parent_record = self.parent_chunks.get(parent_id)
-           
 
             # Use parent content when available
             # Otherwise, fall back to the retrieved child document
             retrieved_document = (
-                parent_record.get("content",document)
+                parent_record.get("content", document)
                 if isinstance(parent_record, dict)
                 else document
             )
@@ -98,7 +106,7 @@ class SemanticSearchRetrieval:
                 "page": metadata.get("page"),
                 "distance": distance,
                 "similarity_score": similarity_score,
-                "rank": rank,
+                "rank": len(output) + 1,
             })
 
         return output

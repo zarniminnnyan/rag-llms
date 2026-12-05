@@ -172,8 +172,9 @@ async def query_processor(query:str) -> str:
 
         Instructions:
         - Correct spelling and grammar mistakes.
-        - Preserve the original intent.
+        - Preserve the exact meaning, intent, and scope of the original query.
         - Keep important keywords from the original query.
+        - Do not infer missing context or assume what the user might be referring to.
         - Add a small number of highly relevant synonyms, alternative terms, abbreviations, or domain-specific terminology.
         - Favor terms likely to appear in documents.
         - Avoid adding unrelated concepts or excessive wording.

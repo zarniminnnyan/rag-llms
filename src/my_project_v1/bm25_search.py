@@ -61,7 +61,7 @@ def bm25_retrieve(
     # may be removed during parent-level deduplication.
     indices, scores = bm25_retriever.retrieve(
         query_tokens,
-        k=min(len(chunk_metadata), top_k * 3)
+        k=min(len(chunk_metadata), top_k)
     )
 
     # Load parent chunks

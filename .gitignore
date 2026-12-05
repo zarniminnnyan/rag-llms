@@ -35,6 +35,7 @@ BM25/
 CHUNK_IDS/
 PARENT_CHUNKS/
 VectorStore/
+docs/pdf
 
 
 # Generated Outputs

@@ -2,7 +2,7 @@ import argparse
 import json
 import os 
 
-from my_project_v1.chunker import LangchainProcessor
+from my_project_v1.chunker_v1 import LangchainProcessor
 from my_project_v1.embedding import EmbeddingManager
 from my_project_v1.vectorstore import VectorStore
 from my_project_v1.bm25_search import build_bm25_index

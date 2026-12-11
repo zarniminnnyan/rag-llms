@@ -1,0 +1,51 @@
+# Virtual Environment
+venv/
+.venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Environment Variables
+.env
+
+# Jupyter
+.ipynb_checkpoints/
+
+# VS Code
+.vscode/
+
+# Logs
+*.log
+
+# OS Files
+.DS_Store
+Thumbs.db
+
+
+# Cache
+.cache/
+.pytest_cache/
+
+# ChromaDB and BM25
+BM25/
+CHUNK_IDS/
+PARENT_CHUNKS/
+VectorStore/
+docs/pdf
+docs/scan 
+
+
+
+# Generated Outputs
+outputs/
+results/
+experiments/
+markdown/ 
+extracted_images/
+
+# Ragas Results
+*.csv

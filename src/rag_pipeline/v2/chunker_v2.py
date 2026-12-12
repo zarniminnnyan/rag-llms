@@ -8,8 +8,9 @@ from docling_core.transforms.chunker.hierarchical_chunker import (
 )
 from docling_core.transforms.serializer.markdown import MarkdownTableSerializer
 
-from v2.docling_ocr import V2DocumentProcessor
+from rag_pipeline.v2.docling_ocr import V2DocumentProcessor
 
+from langchain_core.documents import Document
 
 class MarkdownTables(ChunkingSerializerProvider):
         """
@@ -49,8 +50,10 @@ class V2Chunker:
              )
 
         document_processor=V2DocumentProcessor()
+        documents=[]
 
-        for _,doc in document_processor.convert_documents(
+
+        for doc_path,doc in document_processor.convert_documents(
              docs_path,
              file_type,
              extract_images=extract_image ):
@@ -67,14 +70,23 @@ class V2Chunker:
                         p.page_no for item in chunk.meta.doc_items for p in item.prov
                         }
                         )
+                documents.append(
+                     Document( 
+                          page_content=text,
+                          metadata={
+                               "source":doc_path.stem,
+                               "page":pages
+                          }
+                            )
+                )
 
-                print(f"context: {text}\n")
-                print(f"Page: {pages}\n")
+        return documents
+                
 
 
-if __name__ == "__main__":
-    chunker = V2Chunker()
-    chunker.chunk_documents(r"../../docs/scan","jpg",extract_image=True)
+# if __name__ == "__main__":
+#     chunker = V2Chunker()
+#     chunker.chunk_documents(r"../../docs/scan","jpg",extract_image=False)
     
     
      

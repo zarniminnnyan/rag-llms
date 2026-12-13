@@ -3,7 +3,11 @@ import json
 import os 
 
 
-def write_chunk_info(chunks:list[Document], chunk_ids_path: str) -> None:
+def write_chunk_info(
+          chunks:list[Document], 
+          chunk_ids_path: str,
+          doc_type:str
+          ) -> None:
     """
     Save chunk metadata information to a JSON file.
     """
@@ -15,7 +19,7 @@ def write_chunk_info(chunks:list[Document], chunk_ids_path: str) -> None:
 
     hybrid_info = {
     f"chunk_{idx}": {
-        "chunk_id": f"chunk_{idx}",
+        "chunk_id": f"{doc_type}_chunk_{idx}",
         "parent_id":chunk.metadata.get("parent_id",None),
         "source": chunk.metadata.get("source"),
         "page": chunk.metadata.get("page"),
@@ -26,7 +30,7 @@ def write_chunk_info(chunks:list[Document], chunk_ids_path: str) -> None:
    # access for BM25 since it returned in indices
     chunk_info=[
           {
-                "chunk_id": f"chunk_{idx}",
+                "chunk_id": f"{doc_type}_chunk_{idx}",
                 "parent_id":chunk.metadata.get("parent_id",None),
                 "source": chunk.metadata.get("source"),
                 "page": chunk.metadata.get("page"),

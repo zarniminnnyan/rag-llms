@@ -1,5 +1,4 @@
 from docling.chunking import HybridChunker
-from docling_core.transforms.chunker.tokenizer.huggingface import HuggingFaceTokenizer
 from transformers import AutoTokenizer
 
 from docling_core.transforms.chunker.hierarchical_chunker import (
@@ -8,9 +7,12 @@ from docling_core.transforms.chunker.hierarchical_chunker import (
 )
 from docling_core.transforms.serializer.markdown import MarkdownTableSerializer
 
-from rag_pipeline.v2.docling_ocr import V2DocumentProcessor
-
+from v2.docling_ocr import V2DocumentProcessor
 from langchain_core.documents import Document
+
+
+
+
 
 class MarkdownTables(ChunkingSerializerProvider):
         """
@@ -29,12 +31,9 @@ class V2Chunker:
     def __init__(self):
         """Chunk the docling processed documents"""
 
-        self.tokenizer = HuggingFaceTokenizer(
-             tokenizer=AutoTokenizer.from_pretrained(
-                 "sentence-transformers/all-MiniLM-L6-v2"
-                 ),
-             max_tokens=254
-            )
+        self.tokenizer=AutoTokenizer.from_pretrained(
+                     "BAAI/bge-base-en-v1.5"
+                 )
 
     def chunk_documents(
               self,
@@ -45,11 +44,10 @@ class V2Chunker:
 
         """Chunk DoclingDocuments"""
         chunker = HybridChunker(
-             tokenizer=self.tokenizer,
-             serializer_provider=MarkdownTables()
-             )
+          tokenizer=self.tokenizer
+        )
 
-        document_processor=V2DocumentProcessor()
+        document_processor=V2DocumentProcessor(file_type=file_type)
         documents=[]
 
 
@@ -58,35 +56,36 @@ class V2Chunker:
              file_type,
              extract_images=extract_image ):
             
-            for chunk in chunker.chunk(doc):
+        #     for chunk in chunker.chunk(doc):
                 
-                # Add document context (headings, hierarchy, table context)
-                # to improve retrieval before embedding
-
-                text= chunker.contextualize(chunk) 
-                #page number
-                pages = sorted(
-                    {
-                        p.page_no for item in chunk.meta.doc_items for p in item.prov
-                        }
-                        )
-                documents.append(
-                     Document( 
-                          page_content=text,
-                          metadata={
-                               "source":doc_path.stem,
-                               "page":pages
-                          }
-                            )
-                )
-
-        return documents
+        #         # Add document context (headings, hierarchy, table context)
+        #         # to improve retrieval before embedding
                 
 
+        #         text= chunker.contextualize(chunk) 
+        #         print(f"Chunk:{text}\n")
 
-# if __name__ == "__main__":
-#     chunker = V2Chunker()
-#     chunker.chunk_documents(r"../../docs/scan","jpg",extract_image=False)
-    
+        #         #page number
+        #         pages = sorted(
+        #             {
+        #                 p.page_no for item in chunk.meta.doc_items for p in item.prov
+        #                 }
+        #                 )
+        #         documents.append(
+        #              Document( 
+        #                   page_content=text,
+        #                   metadata={
+        #                        "source":doc_path.stem,
+        #                        "page":pages
+        #                   }
+        #                     )
+        #         )
+
+        # return documents
+              print(doc.export_to_markdown())
+                
+if __name__=="__main__":
+     chunker=V2Chunker()
+     print(chunker.chunk_documents(docs_path="../../docs/pdf",file_type="jpg"))
     
      

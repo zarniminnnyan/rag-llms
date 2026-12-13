@@ -16,9 +16,14 @@ from utils.helper_utils import (
 )
 
 from configs.config import (
-    CHUNK_IDS_PATH,
-    CHROMADB_PATH,
-    INDEX_PATH,
+    V1_CHROMADB_PATH,
+    V1_BM25_PATH,
+    V1_CHUNK_IDS_PATH,
+    V2_SCAN_BM25_PATH,
+    V2_PDF_BM25_PATH,
+    V2_CHROMADB_PATH,
+    V2_SCAN_CHUNK_IDS_PATH,
+    V2_PDF_CHUNK_IDS_PATH,
     PARENT_CHUNKS_PATH
 )
 
@@ -102,9 +107,8 @@ class DocumentIngestor:
 
             self.chunks_to_store = v2_chunker.chunk_documents(
                 self.doc_path,
-                self.doc_type,
-                extract_image=False
-            )
+                self.doc_type
+                )
 
         else:
             raise ValueError("Unsupported RAG version")
@@ -133,33 +137,51 @@ class DocumentIngestor:
 
         print(f"Parent chunks saved to {PARENT_CHUNKS_PATH}")
 
-    def build_index(self):
+    def build_index(self,doc_type:str):
         """Build BM25 index """
         self.documents_processor()
 
+        chunk_path=V1_CHUNK_IDS_PATH
+        chunk_index=V1_BM25_PATH
+        chromadb_path=V1_CHROMADB_PATH
+        
+        #Paths Compatability for V1 and V2 test
+        if self.rag_version==2 and doc_type=="pdf": 
+            chunk_path=V2_PDF_CHUNK_IDS_PATH
+            chunk_index=V2_PDF_BM25_PATH
+            chromadb_path=V2_CHROMADB_PATH
+
+        if self.rag_version == 2 and doc_type.lower() in ("jpg", "jpeg", "png"):
+            chunk_path=V2_SCAN_CHUNK_IDS_PATH
+            chunk_index=V2_SCAN_BM25_PATH
+            chromadb_path=V2_CHROMADB_PATH
+        
+
+
         write_chunk_info(
             chunks=self.chunks_to_store,
-            chunk_ids_path=CHUNK_IDS_PATH
+            chunk_ids_path=chunk_path,
+            doc_type=doc_type
         )
 
         print(
-            f"Chunk IDs written to {CHUNK_IDS_PATH} "
+            f"Chunk IDs written to {chunk_path} "
             f"for RAG version {self.rag_version}"
         )
 
         if self.build_search == "bm25":
 
             print("Building BM25 Index...")
-
+            
             build_bm25_index(
                 chunks=self.chunks_to_store,
-                index_path=INDEX_PATH
+                index_path=chunk_index
             )
 
         elif self.build_search == "chromadb":
             """Build Chroma DB"""
 
-            chunk_metadata, _ = get_chunk_ids(CHUNK_IDS_PATH)
+            chunk_metadata, _ = get_chunk_ids(chunk_path)
 
             chunk_ids_collection = [
                 chunk["chunk_id"]
@@ -178,7 +200,7 @@ class DocumentIngestor:
 
             vectorstore_db = VectorStore(
                 vectorstore_name="ChromaDB_VectorStore",
-                persistent_directory=CHROMADB_PATH
+                persistent_directory=chromadb_path
             )
 
             texts = [
@@ -260,4 +282,4 @@ if __name__ == "__main__":
         doc_type=args.doc_type
     )
 
-    ingestor.build_index()
+    ingestor.build_index(doc_type=args.doc_type)

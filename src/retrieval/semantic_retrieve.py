@@ -37,11 +37,19 @@ class SemanticSearchRetrieval:
         top_k: int = 5,
         threshold: float = 0.2,
     ) -> list[Dict[str, Any]]:
+        
+        # Add the BGE query instruction prefix before encoding.
+        # This helps the model understand that the input is a search query
+        # and typically improves retrieval quality.
 
-        # Generate query embedding
+        query_for_embedding = (
+            f"Represent this sentence for searching relevant passages: {query}"
+            )
+        
+        # Generate query embedding for semantic search 
         embedding_query = self.embedding_model.generate_embedding(
-            [query]
-        ).tolist()
+            [query_for_embedding]
+            ).tolist()
 
         # Perform semantic search
         results = self.collection.vectorstore.query(

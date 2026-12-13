@@ -18,9 +18,21 @@ def require_env(name: str) -> str:
 
 
 MODEL_NAME="gpt-6-luna"
-CHROMADB_PATH="../VectorStore/Chromadb"
-INDEX_PATH="../BM25/BM25_INDEX"
-CHUNK_IDS_PATH="../CHUNKS_ID/CHUNK_IDs"
+
+#V1 PATHS
+V1_CHROMADB_PATH="../VectorStore_v1.0/Chromadb"
+V1_BM25_PATH="../Bm25V1/Bm25v1.0_index"
+V1_CHUNK_IDS_PATH="../Chunk_IDs_v1.0/Chunk_ids"
+
+#V2 PATHS
+V2_CHROMADB_PATH="../VectorStore_v2.0/Chromadb"
+V2_SCAN_BM25_PATH="../SCAN Bm25V2/SCAN Bm25v2.0_index"
+V2_PDF_BM25_PATH="../PDF Bm25V2/PDF Bm25v2.0_index"
+
+V2_SCAN_CHUNK_IDS_PATH="../Scan_Chunk_IDs_v2.0/Scan_Chunk_ids"
+V2_PDF_CHUNK_IDS_PATH="../PDF_Chunk_IDs_v2.0/PDF_Chunk_ids"
+
+
 PARENT_CHUNKS_PATH="../PARENT_CHUNKS"
 GROUND_TRUTH_PATH="../GROUND_TRUTH"
 

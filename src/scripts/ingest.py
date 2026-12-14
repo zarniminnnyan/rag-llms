@@ -19,11 +19,10 @@ from configs.config import (
     V1_CHROMADB_PATH,
     V1_BM25_PATH,
     V1_CHUNK_IDS_PATH,
-    V2_SCAN_BM25_PATH,
-    V2_PDF_BM25_PATH,
+
     V2_CHROMADB_PATH,
-    V2_SCAN_CHUNK_IDS_PATH,
-    V2_PDF_CHUNK_IDS_PATH,
+    V2_BM25_PATH,
+    V2_CHUNK_IDS_PATH,
     PARENT_CHUNKS_PATH
 )
 
@@ -134,7 +133,7 @@ class DocumentIngestor:
 
         print(f"Parent chunks saved to {PARENT_CHUNKS_PATH}")
 
-    def build_index(self,doc_type:str):
+    def build_index(self):
         """Build BM25 index """
         self.documents_processor()
 
@@ -144,8 +143,8 @@ class DocumentIngestor:
         
         #Paths Compatability for V1 and V2 test
         if self.rag_version==2: 
-            chunk_path=V2_PDF_CHUNK_IDS_PATH
-            chunk_index=V2_PDF_BM25_PATH
+            chunk_path=V2_CHUNK_IDS_PATH
+            chunk_index=V2_BM25_PATH
             chromadb_path=V2_CHROMADB_PATH
         
 

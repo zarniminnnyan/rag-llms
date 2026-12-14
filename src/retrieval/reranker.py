@@ -21,7 +21,15 @@ async def rerank_with_cohere(
     if not candidates:
         return []
 
-    documents = [doc["document"] for doc in candidates]
+    documents = [ f"""
+    Title: {doc["document"]["metadata"]}
+
+    Content:
+    {doc["document"]["document"]}
+    """
+    for doc in candidates
+    ]
+
     response = await co.rerank(
         model=RERANK_MODEL,
         query=query,

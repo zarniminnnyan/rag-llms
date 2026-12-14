@@ -15,7 +15,7 @@ import imagehash
 
 class V2DocumentProcessor:
 
-    def __init__(self,file_type:str):
+    def __init__(self):
         #Configure RapidOCR options
         ocr_options = RapidOcrOptions(
             backend="onnxruntime",
@@ -25,7 +25,7 @@ class V2DocumentProcessor:
         #set pipeline options
         pipeline_options = PdfPipelineOptions(
             ocr_options=ocr_options,
-            do_ocr=True if file_type=="jpg" or file_type=="png" else False,
+            do_ocr=True,
             do_table_structure=True,
             do_picture_description=False,
             generate_picture_images=True,

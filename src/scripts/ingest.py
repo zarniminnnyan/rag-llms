@@ -151,7 +151,7 @@ class DocumentIngestor:
             chunk_index=V2_PDF_BM25_PATH
             chromadb_path=V2_CHROMADB_PATH
 
-        if self.rag_version == 2 and doc_type.lower() in ("jpg", "jpeg", "png"):
+        if self.rag_version == 2 and doc_type.lower() in ("jpg","png"):
             chunk_path=V2_SCAN_CHUNK_IDS_PATH
             chunk_index=V2_SCAN_BM25_PATH
             chromadb_path=V2_CHROMADB_PATH

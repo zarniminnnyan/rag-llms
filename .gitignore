@@ -31,10 +31,21 @@ Thumbs.db
 .pytest_cache/
 
 # ChromaDB and BM25
-BM25/
-CHUNK_IDS/
+
+#V1 PATHS
+VectorStore_v1.0/Chromadb
+Bm25V1/Bm25v1.0_index
+Chunk_IDs_v1.0/Chunk_ids
+
+#V2 PATHS
+VectorStore_v2.0/Chromadb
+SCAN Bm25V2/SCAN Bm25v2.0_index
+PDF Bm25V2/PDF Bm25v2.0_index
+
+Scan_Chunk_IDs_v2.0/Scan_Chunk_ids
+PDF_Chunk_IDs_v2.0/PDF_Chunk_ids
+
 PARENT_CHUNKS/
-VectorStore/
 docs/pdf
 docs/scan 
 

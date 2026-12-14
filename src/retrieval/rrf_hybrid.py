@@ -18,10 +18,16 @@ def reciprocal_rank_fusion(
             "score": score,
             "chunk_id": str(chunk_id),
             "document": (
-                chunk_metadata_hybrid[str(chunk_id)]["text"]
+                {
+                    "document":chunk_metadata_hybrid[str(chunk_id)]["text"],
+                    "metadata":chunk_metadata_hybrid[str(chunk_id)]["source"]
+                }
                 if chunk_metadata_hybrid
                 else next(
-                    (doc["document"] for ranking in rankings for doc in ranking
+                    ({
+                        "document":doc["document"],
+                        "metadata":doc["source"]
+                        } for ranking in rankings for doc in ranking
                      if doc["chunk_id"] == chunk_id),
                     "",
                 )

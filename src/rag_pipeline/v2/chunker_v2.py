@@ -39,10 +39,8 @@ class V2Chunker:
 
     def chunk_documents(
               self,
-              docs_path:str,
-              file_type:str,
-              extract_image:bool=False
-              ):
+              docs_path:str
+               ):
 
         """Chunk DoclingDocuments"""
         chunker = HybridChunker(
@@ -54,9 +52,8 @@ class V2Chunker:
 
 
         for doc_path,doc in document_processor.convert_documents(
-             docs_path,
-             file_type,
-             extract_images=extract_image ):
+             docs_path
+             ):
             
            for chunk in chunker.chunk(doc):
                 

@@ -39,6 +39,7 @@ from schemas.validator import (
 router = APIRouter()
 
 
+
 # ---------------- Version selection ----------------
 
 def get_retrieval_resources(request: Request, version: str):
@@ -53,14 +54,8 @@ def get_retrieval_resources(request: Request, version: str):
     elif version == "v2":
         return (
             request.app.state.query_retrieve_v2,
-            [
-                request.app.state.bm25_retriever_scan_v2,
-                request.app.state.bm25_retriever_pdf_v2,
-            ],
-            [
-                request.app.state.chunk_metadata_scan_v2,
-                request.app.state.chunk_metadata_pdf_v2,
-            ],
+            [request.app.state.bm25_retriever_v2],
+            [request.app.state.chunk_metadata_v2],
         )
 
     else:

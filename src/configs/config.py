@@ -26,19 +26,22 @@ V1_CHUNK_IDS_PATH="../Chunk_IDs_v1.0/Chunk_ids"
 
 #V2 PATHS
 V2_CHROMADB_PATH="../VectorStore_v2.0/Chromadb"
-V2_SCAN_BM25_PATH="../SCAN Bm25V2/SCAN Bm25v2.0_index"
-V2_PDF_BM25_PATH="../PDF Bm25V2/PDF Bm25v2.0_index"
+V2_BM25_PATH="../Bm25V2/Bm25v2.0_index"
+V2_CHUNK_IDS_PATH="../Chunk_IDs_v2.0/Chunk_ids"
 
-V2_SCAN_CHUNK_IDS_PATH="../Scan_Chunk_IDs_v2.0/Scan_Chunk_ids"
-V2_PDF_CHUNK_IDS_PATH="../PDF_Chunk_IDs_v2.0/PDF_Chunk_ids"
-
+# -----Parent chunks and Ground truth path ----------------
 
 PARENT_CHUNKS_PATH="../PARENT_CHUNKS"
 GROUND_TRUTH_PATH="../GROUND_TRUTH"
 
-#Write pdf/docs names here. Use '' to align with metadata
+
+# ------- V1 Chunking strategies Configuration--------------------
+
+""" Add pdf name to apply your desired chunking strategies to that specific documents"""
+""" If not added in the below lists, the recursive strategy will be applied to those documents"""
+
 FILE_TYPES={
-    "book":['48 laws of power.pdf'],
-    "faq": ['core faq.pdf'],
-    "technical_post": ['chunking strategies.pdf']
+    "book":[''], # Hierachical Chunking
+    "faq": ['message.pdf','photonic program.pdf','molecular.pdf','core faq.pdf'], # Fixed-size Chunking
+    "technical_post": ['Rooms.pdf'] #Semantic Chunking
     }

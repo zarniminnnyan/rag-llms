@@ -9,11 +9,12 @@ from configs.config import (
     V1_CHROMADB_PATH,
     V1_BM25_PATH,
     V1_CHUNK_IDS_PATH,
+
+
     V2_CHROMADB_PATH,
-    V2_SCAN_BM25_PATH,
-    V2_PDF_BM25_PATH,
-    V2_SCAN_CHUNK_IDS_PATH,
-    V2_PDF_CHUNK_IDS_PATH,
+    V2_CHUNK_IDS_PATH,
+    V2_BM25_PATH,
+
     GROUND_TRUTH_PATH,
 )
 
@@ -37,10 +38,10 @@ async def lifespan(app: FastAPI):
     required_paths = [
         V1_CHROMADB_PATH,
         V1_BM25_PATH,
+
         V2_CHROMADB_PATH,
-        V2_SCAN_BM25_PATH,
-        V2_PDF_BM25_PATH
-    ]
+        V2_BM25_PATH
+     ]
 
     for path in required_paths:
         if not os.path.isdir(path):
@@ -81,20 +82,15 @@ async def lifespan(app: FastAPI):
         embedding_model=app.state.embedding_model,
     )
 
-    app.state.bm25_retriever_scan_v2 = bm25s.BM25.load(
-        V2_SCAN_BM25_PATH
+    app.state.bm25_retriever_v2 = bm25s.BM25.load(
+        V2_BM25_PATH
     )
-    app.state.bm25_retriever_pdf_v2 = bm25s.BM25.load(
-            V2_PDF_BM25_PATH
-        )
+   
 
-    app.state.chunk_metadata_scan_v2, _ = get_chunk_ids(
-        V2_SCAN_CHUNK_IDS_PATH
+    app.state.chunk_metadata_v2, _ = get_chunk_ids(
+        V2_CHUNK_IDS_PATH
     )
 
-    app.state.chunk_metadata_pdf_v2, _ = get_chunk_ids(
-            V2_PDF_CHUNK_IDS_PATH
-        )
 
     # ---------------- Shared resources ----------------
 

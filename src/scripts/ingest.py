@@ -36,16 +36,14 @@ class DocumentIngestor:
         chunk_size: int,
         overlap_size: int,
         rag_version: int,
-        doc_path: str,
-        doc_type: str
-    ):
+        doc_path: str
+         ):
         """ Class to Ingest the data by BM25 or Chroma DB"""
         self.build_search = build_search
         self.chunk_size = chunk_size
         self.overlap_size = overlap_size
         self.rag_version = rag_version
         self.doc_path = doc_path
-        self.doc_type = doc_type
 
         self.chunks_to_store = []
         self.parent_store = {}
@@ -87,7 +85,7 @@ class DocumentIngestor:
 
             documents_list = langchain_processor.load_documents(
                 doc_directory=self.doc_path,
-                file_type=self.doc_type
+                file_type="pdf"
             )
 
             chunked_docs = langchain_processor.split_documents(
@@ -106,8 +104,7 @@ class DocumentIngestor:
             v2_chunker = V2Chunker()
 
             self.chunks_to_store = v2_chunker.chunk_documents(
-                self.doc_path,
-                self.doc_type
+                self.doc_path
                 )
 
         else:
@@ -146,23 +143,17 @@ class DocumentIngestor:
         chromadb_path=V1_CHROMADB_PATH
         
         #Paths Compatability for V1 and V2 test
-        if self.rag_version==2 and doc_type=="pdf": 
+        if self.rag_version==2: 
             chunk_path=V2_PDF_CHUNK_IDS_PATH
             chunk_index=V2_PDF_BM25_PATH
-            chromadb_path=V2_CHROMADB_PATH
-
-        if self.rag_version == 2 and doc_type.lower() in ("jpg","png"):
-            chunk_path=V2_SCAN_CHUNK_IDS_PATH
-            chunk_index=V2_SCAN_BM25_PATH
             chromadb_path=V2_CHROMADB_PATH
         
 
 
         write_chunk_info(
             chunks=self.chunks_to_store,
-            chunk_ids_path=chunk_path,
-            doc_type=doc_type
-        )
+            chunk_ids_path=chunk_path
+            )
 
         print(
             f"Chunk IDs written to {chunk_path} "
@@ -230,14 +221,6 @@ def configure_params():
     )
 
     parser.add_argument(
-        "--doc_type",
-        type=str,
-        choices=["pdf", "png", "jpg"],
-        required=True,
-        help="Choose document type"
-    )
-
-    parser.add_argument(
         "--doc_path",
         type=str,
         required=True,
@@ -278,8 +261,7 @@ if __name__ == "__main__":
         chunk_size=args.chunk_size,
         overlap_size=args.overlap_size,
         rag_version=args.V,
-        doc_path=args.doc_path,
-        doc_type=args.doc_type
+        doc_path=args.doc_path
     )
 
-    ingestor.build_index(doc_type=args.doc_type)
+    ingestor.build_index()

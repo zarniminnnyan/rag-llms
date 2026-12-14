@@ -39,15 +39,12 @@ Chunk_IDs_v1.0/Chunk_ids
 
 #V2 PATHS
 VectorStore_v2.0/Chromadb
-SCAN Bm25V2/SCAN Bm25v2.0_index
-PDF Bm25V2/PDF Bm25v2.0_index
+Bm25V2/Bm25v2.0_index
+Chunk_IDs_v2.0/Chunk_ids
 
-Scan_Chunk_IDs_v2.0/Scan_Chunk_ids
-PDF_Chunk_IDs_v2.0/PDF_Chunk_ids
 
 PARENT_CHUNKS/
-docs/pdf
-docs/scan 
+documents/
 
 
 

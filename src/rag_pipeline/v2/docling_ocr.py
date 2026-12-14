@@ -46,44 +46,40 @@ class V2DocumentProcessor:
         )
 
     def load_documents(
-            self,
-            docs_path:str,
-            file_type:str
-            ) ->Generator:
-        
-        """Load documents as generator for saving memory and efficiency"""
+        self,
+        docs_path: str
+    ) -> Generator[Path, None, None]:
+
+        """Load all supported document files."""
+
         document_directory = Path(docs_path)
 
-        #check the file
         if not document_directory.exists():
             raise FileNotFoundError(f"{docs_path} does not exist")
-        
-        #Convert the preferred file type to Docling documents
-        for doc_file_path in document_directory.glob(f"**/*.{file_type}"):
-            yield doc_file_path
+
+        if not document_directory.is_dir():
+            raise NotADirectoryError(f"{docs_path} is not a directory")
+
+        supported_extensions = {
+            ".pdf",
+            ".png",
+            ".jpg",
+            ".jpeg",
+        }
+
+        for file_path in document_directory.rglob("*"):
+            if file_path.is_file() and file_path.suffix.lower() in supported_extensions:
+                yield file_path
 
     def convert_documents(
         self,
         docs_path: str,
-        file_type: str,
-        extract_images: bool = False,
-        extracted_path: str = "extracted_images"
         ) -> Generator:
         """
         Convert documents into DoclingDocument objects.
         """
 
-        for doc_file_path in self.load_documents(docs_path, file_type):
-
-            # Extract images if requested
-            if extract_images:
-                print("Extracting images from documents ...\n")
-                self.save_extracted_images(
-                    docs_path=docs_path,
-                    file_type=file_type,
-                    image_saved_path=extracted_path
-                )
-
+        for doc_file_path in self.load_documents(docs_path):
             # Convert document
             result = self.converter.convert(doc_file_path)
 
@@ -92,7 +88,6 @@ class V2DocumentProcessor:
     def save_extracted_images(
             self,
             docs_path:str,
-            file_type:str,
             image_saved_path:str,
             width_threshold:int=300,
             height_threshold:int=300,
@@ -108,8 +103,7 @@ class V2DocumentProcessor:
         output_dir.mkdir(exist_ok=True)
         
         document_convert_generator= self.convert_documents(
-            docs_path,
-            file_type
+            docs_path
             )
 
         for idx,(_,result) in enumerate(document_convert_generator):
@@ -149,7 +143,6 @@ class V2DocumentProcessor:
             self,
             docs_path:str,
             markdown_file_path:str,
-            file_type:str,
             extract_image:bool=False,
             extracted_path:str="extracted_images"
             ) -> None:
@@ -159,7 +152,6 @@ class V2DocumentProcessor:
             print(f"Extracting images from documents .... \n")
             self.save_extracted_images(
                 docs_path,
-                file_type,
                 image_saved_path=extracted_path
                 )
 
@@ -169,7 +161,7 @@ class V2DocumentProcessor:
         markdown_files_dir.mkdir(parents=True, exist_ok=True)
 
         for idx,(file_path,result) in enumerate(
-            self.convert_documents(docs_path,file_type)
+            self.convert_documents(docs_path)
             ):
             #filename
             output_file=file_path.stem 

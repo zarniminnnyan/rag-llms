@@ -3,53 +3,62 @@ import json
 import os 
 
 
+
 def write_chunk_info(
-          chunks:list[Document], 
-          chunk_ids_path: str,
-          doc_type:str
-          ) -> None:
+    chunks: list[Document],
+    chunk_ids_path: str
+) -> None:
     """
-    Save chunk metadata information to a JSON file.
+    Save chunk metadata information to JSON files
+    without overwriting existing files.
     """
 
     os.makedirs(chunk_ids_path, exist_ok=True)
 
+    output_file = os.path.join(
+        chunk_ids_path, "chunk_ids_file.json"
+    )
 
-    #easy access for rrf retrieval 
+    hybrid_file = os.path.join(
+        chunk_ids_path, "hybrid_file.json"
+    )
+
+    # Prevent overwriting existing metadata
+    if os.path.exists(output_file) and os.path.exists(hybrid_file):
+        print("Chunk metadata already exists. Skipping...")
+        return
 
     hybrid_info = {
-    f"chunk_{idx}": {
-        "chunk_id": f"{doc_type}_chunk_{idx}",
-        "parent_id":chunk.metadata.get("parent_id",None),
-        "source": chunk.metadata.get("source"),
-        "page": chunk.metadata.get("page"),
-        "text": chunk.page_content
+        f"chunk_{idx}": {
+            "chunk_id": f"chunk_{idx}",
+            "parent_id": chunk.metadata.get("parent_id"),
+            "source": chunk.metadata.get("source"),
+            "page": chunk.metadata.get("page"),
+            "text": chunk.page_content
+        }
+        for idx, chunk in enumerate(chunks)
     }
-    for idx, chunk in enumerate(chunks)
-}
-   # access for BM25 since it returned in indices
-    chunk_info=[
-          {
-                "chunk_id": f"{doc_type}_chunk_{idx}",
-                "parent_id":chunk.metadata.get("parent_id",None),
-                "source": chunk.metadata.get("source"),
-                "page": chunk.metadata.get("page"),
-                f"text":chunk.page_content
-            }
-            for idx, chunk in enumerate(chunks)
-        ]
 
-    output_file = os.path.join(chunk_ids_path, "chunk_ids_file.json")
-    hybrid_file = os.path.join(chunk_ids_path, "hybrid_file.json")
+    chunk_info = [
+        {
+            "chunk_id": f"chunk_{idx}",
+            "parent_id": chunk.metadata.get("parent_id"),
+            "source": chunk.metadata.get("source"),
+            "page": chunk.metadata.get("page"),
+            "text": chunk.page_content
+        }
+        for idx, chunk in enumerate(chunks)
+    ]
 
+    if not os.path.exists(output_file):
+        with open(output_file, "w", encoding="utf-8") as f:
+            json.dump(chunk_info, f, indent=4)
 
-    with open(output_file, "w", encoding="utf-8") as f:
-        json.dump(chunk_info, f, indent=4)
-    
-    with open(hybrid_file, "w", encoding="utf-8") as f:
-        json.dump(hybrid_info, f, indent=4)
+    if not os.path.exists(hybrid_file):
+        with open(hybrid_file, "w", encoding="utf-8") as f:
+            json.dump(hybrid_info, f, indent=4)
 
-    print(f"Chunk metadata saved to: {output_file}")
+    print("Chunk metadata saved successfully.")
 
 
 def get_chunk_ids(CHUNK_PATH:str):

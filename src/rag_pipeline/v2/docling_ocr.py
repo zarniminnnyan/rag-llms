@@ -94,9 +94,9 @@ class V2DocumentProcessor:
             docs_path:str,
             file_type:str,
             image_saved_path:str,
-            width_threshold:int=400,
-            height_threshold:int=400,
-            area_threshold:int=160000,
+            width_threshold:int=300,
+            height_threshold:int=300,
+            area_threshold:int=90000,
             similarity_threshold:int=5
             ) -> None:
         """ Save extracted embedded images from documents"""

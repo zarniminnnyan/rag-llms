@@ -1,6 +1,114 @@
 from langchain_core.documents import Document
+
+from rag_pipeline.v1.chunker_v1 import LangchainProcessor
+from rag_pipeline.v2.chunker_v2 import V2Chunker
+from configs.config import PARENT_CHUNKS_PATH
+
 import json 
 import os 
+
+
+def collect_chunks(chunked_docs: dict):
+    """Helper function for seperating parent and child chunks in hierarchical docs."""
+    all_chunks = []
+    parent_store = {}
+
+    for source, result in chunked_docs.items():
+
+        if result["strategy"] == "hierarchical":
+            parents, children = result["chunks"]
+
+            all_chunks.extend(children)
+
+            for parent in parents:
+                parent_store[parent.metadata["id"]] = {
+                        "source": source,
+                        "content": parent.page_content
+                    }
+
+        else:
+            all_chunks.extend(result["chunks"])
+
+    return all_chunks, parent_store
+
+
+
+
+def save_parent_chunks(parent_store:dict):
+
+    """ Helper function for saving parent chunks if hierachical chunking method"""
+    os.makedirs(
+            PARENT_CHUNKS_PATH,
+            exist_ok=True
+        )
+
+    with open(
+         os.path.join(
+              PARENT_CHUNKS_PATH,
+              "parent_chunks.json"
+              ),
+         "w",
+         encoding="utf-8"
+         ) as f:
+
+            json.dump(
+                parent_store,
+                f,
+                ensure_ascii=False,
+                indent=4
+            )
+            print(f"Parent chunks saved to {PARENT_CHUNKS_PATH}")
+
+
+
+
+def documents_processor(
+          rag_version:int,
+          doc_path:str,
+          build_search:str|None=None,
+          chunk_size:int=512,
+          overlap_size:int=100
+          ):
+        
+        """Helper function for processing documents using the selected RAG version."""
+        
+        if rag_version == 1:
+
+            langchain_processor = LangchainProcessor(
+                chunk_size=chunk_size,
+                overlap_size=overlap_size
+            )
+
+            documents_list = langchain_processor.load_documents(
+                doc_directory=doc_path,
+                file_type="pdf"
+            )
+
+            chunked_docs = langchain_processor.split_documents(
+                documents_list
+            )
+
+            chunks_to_store, parent_store = (
+                collect_chunks(chunked_docs)
+            )
+
+            if parent_store and build_search == "chromadb":
+                save_parent_chunks(parent_store)
+
+        elif rag_version == 2:
+
+            v2_chunker = V2Chunker()
+
+            chunks_to_store = v2_chunker.chunk_documents(
+                doc_path
+                )
+
+        else:
+            raise ValueError("Unsupported RAG version")
+
+        return chunks_to_store
+
+
 
 
 
@@ -61,6 +169,8 @@ def write_chunk_info(
     print("Chunk metadata saved successfully.")
 
 
+
+
 def get_chunk_ids(CHUNK_PATH:str):
      # Load Chunk ids
         try:
@@ -91,6 +201,7 @@ def get_chunk_ids(CHUNK_PATH:str):
             ) from e 
 
         return chunk_metadata,chunk_hybrid_metadata
+
 
 
 

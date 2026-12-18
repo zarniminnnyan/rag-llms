@@ -1,19 +1,14 @@
 
 import argparse
-import json
-import os
-
-from rag_pipeline.v1.chunker_v1 import LangchainProcessor
-from rag_pipeline.v2.chunker_v2 import V2Chunker
-
 from embedder.embedding import EmbeddingManager
 from retrieval.vectorstore import VectorStore
 from retrieval.bm25_search import build_bm25_index
 
 from utils.helper_utils import (
     write_chunk_info,
-    get_chunk_ids
-)
+    get_chunk_ids,
+    documents_processor
+    )
 
 from configs.config import (
     V1_CHROMADB_PATH,
@@ -22,9 +17,8 @@ from configs.config import (
 
     V2_CHROMADB_PATH,
     V2_BM25_PATH,
-    V2_CHUNK_IDS_PATH,
-    PARENT_CHUNKS_PATH
-)
+    V2_CHUNK_IDS_PATH
+    )
 
 
 class DocumentIngestor:
@@ -44,98 +38,17 @@ class DocumentIngestor:
         self.rag_version = rag_version
         self.doc_path = doc_path
 
-        self.chunks_to_store = []
-        self.parent_store = {}
-
-    @staticmethod
-    def collect_chunks(chunked_docs: dict):
-        """Flatten chunks and collect parents for hierarchical docs."""
-
-        all_chunks = []
-        parent_store = {}
-
-        for source, result in chunked_docs.items():
-
-            if result["strategy"] == "hierarchical":
-                parents, children = result["chunks"]
-
-                all_chunks.extend(children)
-
-                for parent in parents:
-                    parent_store[parent.metadata["id"]] = {
-                        "source": source,
-                        "content": parent.page_content
-                    }
-
-            else:
-                all_chunks.extend(result["chunks"])
-
-        return all_chunks, parent_store
-
-    def documents_processor(self):
-        """Process documents using the selected RAG version."""
-        
-        if self.rag_version == 1:
-
-            langchain_processor = LangchainProcessor(
-                chunk_size=self.chunk_size,
-                overlap_size=self.overlap_size
-            )
-
-            documents_list = langchain_processor.load_documents(
-                doc_directory=self.doc_path,
-                file_type="pdf"
-            )
-
-            chunked_docs = langchain_processor.split_documents(
-                documents_list
-            )
-
-            self.chunks_to_store, self.parent_store = (
-                self.collect_chunks(chunked_docs)
-            )
-
-            if self.parent_store and self.build_search == "chromadb":
-                self._save_parent_chunks()
-
-        elif self.rag_version == 2:
-
-            v2_chunker = V2Chunker()
-
-            self.chunks_to_store = v2_chunker.chunk_documents(
-                self.doc_path
-                )
-
-        else:
-            raise ValueError("Unsupported RAG version")
-
-        return self.chunks_to_store
-
-    def _save_parent_chunks(self):
-        """ Save parent chunks if hierachical chunking method"""
-        os.makedirs(
-            PARENT_CHUNKS_PATH,
-            exist_ok=True
-        )
-
-        with open(
-            os.path.join(PARENT_CHUNKS_PATH, "parent_chunks.json"),
-            "w",
-            encoding="utf-8"
-        ) as f:
-
-            json.dump(
-                self.parent_store,
-                f,
-                ensure_ascii=False,
-                indent=4
-            )
-
-        print(f"Parent chunks saved to {PARENT_CHUNKS_PATH}")
+    
 
     def build_index(self):
         """Build BM25 index """
-        self.documents_processor()
+        chunks_to_store=documents_processor(
+            rag_version=self.rag_version,
+            doc_path=self.doc_path,
+            build_search=self.build_search,
+            chunk_size=self.chunk_size,
+            overlap_size=self.overlap_size
+        )
 
         chunk_path=V1_CHUNK_IDS_PATH
         chunk_index=V1_BM25_PATH
@@ -150,7 +63,7 @@ class DocumentIngestor:
 
 
         write_chunk_info(
-            chunks=self.chunks_to_store,
+            chunks=chunks_to_store,
             chunk_ids_path=chunk_path
             )
 
@@ -164,7 +77,7 @@ class DocumentIngestor:
             print("Building BM25 Index...")
             
             build_bm25_index(
-                chunks=self.chunks_to_store,
+                chunks=chunks_to_store,
                 index_path=chunk_index
             )
 
@@ -178,10 +91,10 @@ class DocumentIngestor:
                 for chunk in chunk_metadata
             ]
 
-            if len(chunk_ids_collection) != len(self.chunks_to_store):
+            if len(chunk_ids_collection) != len(chunks_to_store):
                 raise ValueError(
                     f"{len(chunk_ids_collection)} IDs for "
-                    f"{len(self.chunks_to_store)} chunks"
+                    f"{len(chunks_to_store)} chunks"
                 )
 
             print("Building ChromaDB Vector Store...")
@@ -195,13 +108,13 @@ class DocumentIngestor:
 
             texts = [
                 doc.page_content
-                for doc in self.chunks_to_store
+                for doc in chunks_to_store
             ]
             #Apply the embedding to the text
             embeddings = embedding_model.generate_embedding(texts)
 
             vectorstore_db.add_documents(
-                self.chunks_to_store,
+                chunks_to_store,
                 chunk_ids_collection,
                 embeddings
             )
@@ -237,7 +150,7 @@ def configure_params():
     parser.add_argument(
         "--chunk_size",
         type=int,
-        default=1000,
+        default=512,
         help="Chunk size for BM25 or ChromaDB VectorStore"
     )
 

@@ -48,10 +48,7 @@ documents/
 
 
 
-# Generated Outputs
-outputs/
-results/
-experiments/
+evaluation/
 markdown/ 
 extracted_images/
 

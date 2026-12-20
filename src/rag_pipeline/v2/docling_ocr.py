@@ -1,0 +1,186 @@
+from docling.datamodel.base_models import InputFormat
+from docling.datamodel.pipeline_options import ( 
+
+    PdfPipelineOptions, 
+    RapidOcrOptions 
+    )
+from docling.document_converter import (
+    DocumentConverter,
+    PdfFormatOption, 
+    ImageFormatOption
+    )
+
+from configs.config import FILE_TYPES
+
+from pathlib import Path
+from typing import Generator
+import imagehash 
+
+class V2DocumentProcessor:
+
+    def __init__(self):
+        #Configure RapidOCR options
+        ocr_options = RapidOcrOptions(
+            backend="onnxruntime",
+            lang=["en"],
+            force_full_page_ocr=True,
+        )
+        #set pipeline options
+        pipeline_options = PdfPipelineOptions(
+            ocr_options=ocr_options,
+            do_ocr=True,
+            do_table_structure=True,
+            do_picture_description=False,
+            generate_picture_images=True,
+            generate_page_images=False,
+        )
+        #Accept scanned pdfs,png,jpg and scanned images 
+        #Then convert it to markdown
+        self.converter = DocumentConverter(
+            format_options={
+                InputFormat.PDF: PdfFormatOption(
+                    pipeline_options=pipeline_options
+                    ),
+
+                InputFormat.IMAGE: ImageFormatOption(
+                    pipeline_options=pipeline_options
+                    ),
+            }
+        )
+
+    def load_documents(
+            self,
+            docs_path: str
+            ) -> Generator[Path, None, None]:
+        """Load supported documents, excluding complex PDFs."""
+        document_directory = Path(docs_path)
+
+        if not document_directory.exists():
+            raise FileNotFoundError(f"{docs_path} does not exist")
+
+        if not document_directory.is_dir():
+            raise NotADirectoryError(f"{docs_path} is not a directory")
+
+        supported_extensions = {
+            ".pdf",
+            ".png",
+            ".jpg",
+            ".jpeg",
+        }
+
+        for file_path in document_directory.rglob("*"):
+            if file_path.is_file() and file_path.suffix.lower() in supported_extensions:
+
+                # Skip PDFs assigned to complex document processing
+                if (
+                    file_path.suffix.lower() == ".pdf"
+                    and file_path.name in FILE_TYPES["complex_documents"]
+                ):
+                    continue
+
+                yield file_path
+
+    def convert_documents(
+        self,
+        docs_path: str,
+        ) -> Generator:
+        """
+        Convert documents into DoclingDocument objects.
+        """
+
+        for doc_file_path in self.load_documents(docs_path):
+            # Convert document
+            result = self.converter.convert(doc_file_path)
+
+            yield doc_file_path, result.document
+
+    def save_extracted_images(
+            self,
+            docs_path:str,
+            image_saved_path:str,
+            width_threshold:int=300,
+            height_threshold:int=300,
+            area_threshold:int=90000,
+            similarity_threshold:int=5
+            ) -> None:
+        """ Save extracted embedded images from documents"""
+
+        #Avoid saving duplicated images
+        seen_images=set()
+
+        output_dir = Path(image_saved_path)
+        output_dir.mkdir(exist_ok=True)
+        
+        document_convert_generator= self.convert_documents(
+            docs_path
+            )
+
+        for idx,(_,result) in enumerate(document_convert_generator):
+
+            print(f"proccessing doc-{idx+1} .... \n")
+
+            for i, picture in enumerate(result.pictures):
+                img = picture.get_image(result)
+
+                w,h=img.size 
+
+                # filter image size which satisfies the threshold scores
+                if w < width_threshold or h < height_threshold:
+                    continue
+                
+                if w * h < area_threshold:
+                    continue
+
+                img_hash = imagehash.phash(img)
+
+                #skip if there is image duplication
+                #(for saving tokens when sending it to VLM model)
+                is_duplicate = any(
+                     img_hash - existing_hash <= similarity_threshold
+                     for existing_hash in seen_images
+                     )
+                
+                if is_duplicate:
+                     continue
+                
+                seen_images.add(img_hash)
+
+                img.save(f"{output_dir}/picture_doc_{idx+1}_{i}.png")
+                print(f"saved doc_{idx+1} to {output_dir} as picture_doc_{idx+1}_{i}.png...\n")
+    
+    def to_markdown(
+            self,
+            docs_path:str,
+            markdown_file_path:str,
+            extract_image:bool=False,
+            extracted_path:str="extracted_images"
+            ) -> None:
+
+        if extract_image: 
+            #save extracted images
+            print(f"Extracting images from documents .... \n")
+            self.save_extracted_images(
+                docs_path,
+                image_saved_path=extracted_path
+                )
+
+        markdown_files_dir=Path(markdown_file_path)
+
+        # write markdown path 
+        markdown_files_dir.mkdir(parents=True, exist_ok=True)
+
+        for idx,(file_path,result) in enumerate(
+            self.convert_documents(docs_path)
+            ):
+            #filename
+            output_file=file_path.stem 
+
+            if not output_file:
+                print("cannot extract filename.")
+                output_file=f"default{idx+1}"
+
+            markdown=result.export_to_markdown()
+
+            output_path = markdown_files_dir / f"{output_file}.md"
+            output_path.write_text(markdown, encoding="utf-8")
+     

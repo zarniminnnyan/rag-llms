@@ -333,45 +333,7 @@ uvicorn main:app --reload
 
 The application listens on `http://localhost:8000` by default.
 
-## Evaluation
 
-Create `ground_truth.json` under the configured `GROUND_TRUTH_PATH`, for example `../GROUND_TRUTH/ground_truth.json`.
-
-```json
-[
-  {
-    "query": "What time is breakfast?",
-    "relevant_chunks": ["chunk_1", "chunk_2"]
-  }
-]
-```
-
-Call the metrics endpoint with a reranking depth:
-
-```bash
-curl -X POST "http://localhost:8000/search-system/metrics evaluation" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "version": "v2",
-    "top_k": 10,
-    "rerank_top_k": 5
-  }'
-```
-
-The metrics endpoint evaluates every ground-truth query and reports:
-
-- Hit Rate
-- Precision
-- Recall
-- F1
-- MRR
-- MAP
-- NDCG
-
-Use the RAGAS endpoint to evaluate one generated answer for:
-
-- Faithfulness
-- Answer Relevancy
 
 ## RAGAS Testset Generation
 
@@ -391,19 +353,4 @@ python scripts/generate_testset.py \
 
 The generator creates `knowledge_graph.json` and `testset.jsonl` in the selected output directory.
 
-## Extract Embedded Images
 
-The V2 processor can extract and save deduplicated document images:
-
-```bash
-cd src
-python -c "
-from rag_pipeline.v2.docling_ocr import V2DocumentProcessor
-
-processor = V2DocumentProcessor()
-processor.save_extracted_images(
-    docs_path='/absolute/path/to/documents',
-    image_saved_path='/absolute/path/to/output',
-)
-"
-```

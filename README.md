@@ -10,8 +10,8 @@
 
 **RAG LLMs** is a FastAPI application that compares two document retrieval pipelines:
 
-- **V1** — LangChain document loading and configurable chunking strategies.
-- **V2** — Docling OCR, table structure extraction, document hierarchy, and Hybrid Chunking.
+- **V1** — LangChain document loading and configurable chunking strategies like recursive, fixed-size,hierarchical,semantic.
+- **V2** — Docling OCR, table structure extraction, document hierarchy,chunking strategies like recursive, fixed-size,hierarchical,semantic and Hybrid Chunking.
 
 Both versions provide semantic search, BM25 keyword search, reciprocal rank fusion, Cohere reranking, grounded answer generation, and retrieval evaluation through one API.
 

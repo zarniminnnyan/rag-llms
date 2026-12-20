@@ -63,48 +63,34 @@ Both versions provide semantic search, BM25 keyword search, reciprocal rank fusi
 
 ## System Architecture
 
-```mermaid
-flowchart TD
-    A[PDF / PNG / JPG / JPEG Documents] --> B{RAG Version}
+```text
+Documents
+   |
+   +-- V1: LangChain loading -> adaptive chunking
+   |                         -> BGE embeddings -> ChromaDB
+   |                         -> BM25 index
+   |
+   +-- V2: Docling OCR -> hierarchy-aware hybrid chunking
+                             -> BGE embeddings -> ChromaDB
+                             -> BM25 index
 
-    B -->|V1| C1[LangChain PDF Loader]
-    C1 --> D1[Document-type Chunking Strategy]
-    D1 --> E1[Recursive / Fixed / Semantic / Hierarchical]
-    E1 --> F1[Child Chunks]
-
-    B -->|V2| C2[Docling Document Converter]
-    C2 --> D2[RapidOCR + Table Structure]
-    D2 --> E2[Contextual Hybrid Chunker]
-    E2 --> F2[Context-rich Chunks]
-
-    F1 --> G[BGE Embeddings]
-    F2 --> G
-    G --> H1[(ChromaDB - V1)]
-    G --> H2[(ChromaDB - V2)]
-
-    F1 --> I1[BM25 Index - V1]
-    F2 --> I2[BM25 Index - V2]
-
-    J[User Query] --> K[OpenAI Query Rewrite]
-    K --> L{Search Pipeline}
-
-    L --> M[Semantic Retrieval]
-    L --> N[BM25 Retrieval]
-    H1 --> M
-    H2 --> M
-    I1 --> N
-    I2 --> N
-
-    M --> O[Reciprocal Rank Fusion]
-    N --> O
-    O --> P[Cohere Reranker]
-    P --> Q[OpenAI Grounded Answer]
-    Q --> R[FastAPI Response]
-
-    P --> S[Retrieval Metrics]
-    S --> T[Hit / Precision / Recall / F1 / MRR / MAP / NDCG]
-    P --> U[RAGAS]
-    U --> V[Faithfulness / Answer Relevancy]
+Query -> OpenAI query rewrite
+             |
+             +-> Semantic retrieval -+
+             +-> BM25 retrieval ----+
+                                       |
+                                       v
+                              Reciprocal Rank Fusion
+                                       |
+                                       v
+                                  Cohere rerank
+                                       |
+                         +-------------+-------------+
+                         v                           v
+                  Grounded LLM answer       Retrieval / RAGAS metrics
+                         |
+                         v
+                     API response
 ```
 
 ## Retrieval Pipelines

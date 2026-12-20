@@ -1,131 +1,420 @@
-# RAG Search System
+# RAG LLMs
 
-A FastAPI-based retrieval-augmented generation project for comparing two document RAG pipelines:
+<div align="center">
 
-- **V1:** LangChain chunking strategies selected by document type
-- **V2:** Docling OCR and hybrid document chunking
+**A production-oriented document retrieval and RAG API for comparing two modern retrieval pipelines.**
 
-The API supports semantic, BM25, reciprocal-rank-fusion, reranked, and LLM-generated answers, plus retrieval and RAGAS evaluation.
+[![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![LangChain](https://img.shields.io/badge/LangChain-1C3C3C?style=for-the-badge&logo=langchain&logoColor=white)](https://www.langchain.com/)
+[![Docling](https://img.shields.io/badge/Docling-0B5FFF?style=for-the-badge&logo=docling&logoColor=white)](https://docling-project.github.io/docling/)
+[![ChromaDB](https://img.shields.io/badge/ChromaDB-FF6F00?style=for-the-badge&logo=database&logoColor=white)](https://www.trychroma.com/)
+[![BM25](https://img.shields.io/badge/BM25-333333?style=for-the-badge&logo=search&logoColor=white)](https://github.com/dorianbrown/rank_bm25)
+[![OpenAI](https://img.shields.io/badge/OpenAI-412991?style=for-the-badge&logo=openai&logoColor=white)](https://platform.openai.com/)
+[![Cohere](https://img.shields.io/badge/Cohere-39594D?style=for-the-badge&logo=cohere&logoColor=white)](https://cohere.com/)
+[![RAGAS](https://img.shields.io/badge/RAGAS-7C3AED?style=for-the-badge&logo=databricks&logoColor=white)](https://docs.ragas.io/)
 
-## Architecture
+</div>
+
+## Overview
+
+**RAG LLMs** is a FastAPI application that compares two document retrieval pipelines:
+
+- **V1** — LangChain document loading and configurable chunking strategies.
+- **V2** — Docling OCR, table structure extraction, document hierarchy, and Hybrid Chunking.
+
+Both versions provide semantic search, BM25 keyword search, reciprocal rank fusion, Cohere reranking, grounded answer generation, and retrieval evaluation through one API.
+
+## Key Features
+
+- Two-version architecture for controlled V1 versus V2 retrieval experiments
+- Adaptive V1 chunking:
+  - Recursive character chunking
+  - Fixed-size character chunking
+  - Semantic chunking
+  - Hierarchical parent/child chunking
+- Docling-powered V2 processing for PDFs, PNG, JPG, and JPEG files
+- RapidOCR support with table structure extraction and document-context preservation
+- BGE Base English embeddings for dense vector retrieval
+- Persistent ChromaDB vector stores
+- BM25 sparse retrieval
+- Reciprocal Rank Fusion for hybrid candidate merging
+- Cohere reranking for final result relevance
+- OpenAI-powered query rewriting and context-grounded answer generation
+- Retrieval metrics: Hit Rate, Precision, Recall, F1, MRR, MAP, and NDCG
+- RAGAS evaluation for faithfulness and answer relevancy
+
+## Technology Stack
+
+| Category | Technology |
+| --- | --- |
+| API | FastAPI, Uvicorn, Pydantic |
+| Document Loading | LangChain OpenDataLoader PDF Loader |
+| Chunking | LangChain Text Splitters, LangChain Experimental Semantic Chunker, Docling Hybrid Chunker |
+| OCR and Tables | Docling, RapidOCR, ONNX Runtime |
+| Embeddings | Sentence Transformers, `BAAI/bge-base-en-v1.5` |
+| Dense Retrieval | ChromaDB |
+| Sparse Retrieval | BM25S |
+| Fusion | Reciprocal Rank Fusion |
+| Reranking | Cohere `rerank-v4.0-fast` |
+| Generation | OpenAI Responses API |
+| Evaluation | RAGAS, custom retrieval metrics |
+
+## System Architecture
 
 ```mermaid
-flowchart LR
-    D[PDF / Image documents] --> V1[V1: LangChain chunking]
-    D --> V2[V2: Docling OCR + hybrid chunking]
+flowchart TD
+    A[PDF / PNG / JPG / JPEG Documents] --> B{RAG Version}
 
-    V1 --> C1[Chunk metadata]
-    V2 --> C2[Chunk metadata]
+    B -->|V1| C1[LangChain PDF Loader]
+    C1 --> D1[Document-type Chunking Strategy]
+    D1 --> E1[Recursive / Fixed / Semantic / Hierarchical]
+    E1 --> F1[Child Chunks]
 
-    C1 --> E1[BGE embeddings]
-    C2 --> E2[BGE embeddings]
+    B -->|V2| C2[Docling Document Converter]
+    C2 --> D2[RapidOCR + Table Structure]
+    D2 --> E2[Contextual Hybrid Chunker]
+    E2 --> F2[Context-rich Chunks]
 
-    E1 --> DB1[(ChromaDB + BM25)]
-    E2 --> DB2[(ChromaDB + BM25)]
+    F1 --> G[BGE Embeddings]
+    F2 --> G
+    G --> H1[(ChromaDB - V1)]
+    G --> H2[(ChromaDB - V2)]
 
-    Q[User query] --> QR[OpenAI query rewriting]
-    QR --> S[Semantic retrieval]
-    QR --> B[BM25 retrieval]
-    DB1 --> S
-    DB1 --> B
-    DB2 --> S
-    DB2 --> B
+    F1 --> I1[BM25 Index - V1]
+    F2 --> I2[BM25 Index - V2]
 
-    S --> RRF[RRF merge]
-    B --> RRF
-    RRF --> RR[Cohere reranking]
-    RR --> G[OpenAI answer generation]
-    G --> A[FastAPI response]
+    J[User Query] --> K[OpenAI Query Rewrite]
+    K --> L{Search Pipeline}
 
-    Q --> EV[Retrieval metrics / RAGAS]
+    L --> M[Semantic Retrieval]
+    L --> N[BM25 Retrieval]
+    H1 --> M
+    H2 --> M
+    I1 --> N
+    I2 --> N
+
+    M --> O[Reciprocal Rank Fusion]
+    N --> O
+    O --> P[Cohere Reranker]
+    P --> Q[OpenAI Grounded Answer]
+    Q --> R[FastAPI Response]
+
+    P --> S[Retrieval Metrics]
+    S --> T[Hit / Precision / Recall / F1 / MRR / MAP / NDCG]
+    P --> U[RAGAS]
+    U --> V[Faithfulness / Answer Relevancy]
 ```
 
-## Retrieval Versions
+## Retrieval Pipelines
 
-| Version | Ingestion | Chunking |
+### V1: LangChain Pipeline
+
+V1 loads PDF files and applies a strategy based on the file name classification configured in `src/configs/config.py`.
+
+| Category | Strategy | Behavior |
 | --- | --- | --- |
-| `v1` | PDF loader | Recursive, fixed-size, semantic, or hierarchical by file type |
-| `v2` | Docling OCR | OCR-aware hybrid chunking with table and document context |
+| `book` | Hierarchical | Creates parent chunks and smaller child chunks, preserving parent-child relationships |
+| `faq` | Fixed-size | Splits text into fixed-size character chunks |
+| `technical_post` | Semantic | Uses embedding similarity to detect semantic boundaries |
+| Unclassified PDF | Recursive | Uses recursive separators with configurable size and overlap |
 
-Both versions use BGE embeddings, persistent ChromaDB indexes, BM25 indexes, and parent-chunk deduplication where applicable.
+Hierarchical retrieval is deduplicated by `parent_id`, so multiple matching child chunks can resolve to the same parent context.
 
-## API
+### V2: Docling Pipeline
 
-Start the server and open Swagger UI at `http://localhost:8000/docs`.
+V2 uses Docling to convert selected scanned PDFs and images into structured documents. It enables:
 
-| Endpoint | Purpose |
-| --- | --- |
-| `POST /search-system/semantic search` | Vector similarity retrieval |
-| `POST /search-system/bm25 search` | Sparse keyword retrieval |
-| `POST /search-system/rrf-hybrid search` | Merge BM25 and semantic rankings |
-| `POST /search-system/rerank search` | Hybrid retrieval followed by Cohere reranking |
-| `POST /search-system/llm/generate` | Reranked RAG answer generation |
-| `POST /search-system/metrics evaluation` | Hit, precision, recall, F1, MRR, MAP, and NDCG |
-| `POST /search-system/llm-as-judge ragas evaluation` | RAGAS faithfulness and answer relevancy |
+- Forced full-page OCR
+- Table structure recognition
+- Markdown table serialization
+- Document hierarchy and heading context
+- Contextual Hybrid Chunking
+- Page-number metadata
+- Picture extraction utilities
 
-Example request:
+In `FILE_TYPES["complex_documents"]`, add PDF filenames that should use the V2 hybrid pipeline. Standalone PNG, JPG, and JPEG files are supported by the image converter.
+
+## API Endpoints
+
+The API is served under `/search-system`.
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `POST` | `/search-system/semantic search` | Dense semantic retrieval |
+| `POST` | `/search-system/bm25 search` | Sparse BM25 retrieval |
+| `POST` | `/search-system/rrf-hybrid search` | Semantic + BM25 Reciprocal Rank Fusion |
+| `POST` | `/search-system/rerank search` | Hybrid retrieval followed by Cohere reranking |
+| `POST` | `/search-system/llm/generate` | Reranked retrieval with a grounded LLM answer |
+| `POST` | `/search-system/metrics evaluation` | Batch retrieval metric evaluation |
+| `POST` | `/search-system/llm-as-judge ragas evaluation` | Grounded answer generation with RAGAS scoring |
+
+### Request Models
+
+**Semantic, BM25, and RRF**
+
+```json
+{
+  "query": "What time is breakfast?",
+  "version": "v2",
+  "top_k": 5
+}
+```
+
+**Reranking and Generation**
+
+```json
+{
+  "query": "What time is breakfast?",
+  "version": "v2",
+  "top_k": 10,
+  "rerank_top_k": 5
+}
+```
+
+`version` must be exactly `v1` or `v2`.
+
+### Example Request
 
 ```bash
 curl -X POST "http://localhost:8000/search-system/rrf-hybrid search" \
   -H "Content-Type: application/json" \
-  -d '{"query":"What time is breakfast?","version":"v2","top_k":5}'
+  -d '{
+    "query": "What time is breakfast?",
+    "version": "v2",
+    "top_k": 5
+  }'
 ```
 
-Request bodies use Pydantic models in `src/schemas/validator.py`. Reranking and RAGAS endpoints add `rerank_top_k`.
+Interactive API documentation is available at:
 
-## Setup
+- Swagger UI: `http://localhost:8000/docs`
+- ReDoc: `http://localhost:8000/redoc`
 
-1. Create a virtual environment and install the required packages:
+## Project Structure
+
+```text
+rag-llms/
+├── src/
+│   ├── configs/
+│   │   └── config.py
+│   ├── embedder/
+│   │   └── embedding.py
+│   ├── evaluation/
+│   │   ├── ragas_metrics.py
+│   │   └── retrieval_metrics.py
+│   ├── generation/
+│   │   └── llms.py
+│   ├── rag_pipeline/
+│   │   ├── v1/
+│   │   │   └── chunker_v1.py
+│   │   └── v2/
+│   │       ├── chunker_v2.py
+│   │       └── docling_ocr.py
+│   ├── retrieval/
+│   │   ├── bm25_search.py
+│   │   ├── reranker.py
+│   │   ├── rrf_hybrid.py
+│   │   ├── semantic_retrieve.py
+│   │   └── vectorstore.py
+│   ├── routers/
+│   │   └── search.py
+│   ├── schemas/
+│   │   └── validator.py
+│   ├── scripts/
+│   │   ├── extract_images.py
+│   │   ├── generate_testset.py
+│   │   └── ingest.py
+│   └── main.py
+└── README.md
+```
+
+## Installation
+
+### 1. Create a Virtual Environment
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-pip install fastapi uvicorn python-dotenv bm25s chromadb sentence-transformers openai cohere \
-  langchain-core langchain-openai langchain-text-splitters langchain-experimental langchain-opendataloader-pdf ragas \
+python -m pip install --upgrade pip
+```
+
+### 2. Install Dependencies
+
+The repository does not currently include a dependency manifest or lock file. Install the packages used by the application:
+
+```bash
+pip install \
+  fastapi uvicorn python-dotenv pydantic \
+  bm25s chromadb sentence-transformers \
+  openai cohere ragas \
+  langchain-core langchain-openai langchain-text-splitters \
+  langchain-experimental langchain-opendataloader-pdf \
   docling docling-core transformers imagehash
 ```
 
-The repository does not currently include a pinned dependency or lock file.
+### 3. Configure API Keys
 
-2. Create `.env` in the repository root:
+Create `.env` in the repository root:
 
 ```dotenv
-OPENAI_API_KEY=your-openai-key
-COHERE_API_KEY=your-cohere-key
+OPENAI_API_KEY=your-openai-api-key
+COHERE_API_KEY=your-cohere-api-key
 ```
 
-3. Place source documents in a local directory and build one or both indexes.
+Both environment variables are required during module initialization. OpenAI is used for rewriting, answer generation, RAGAS, and testset generation. Cohere is used for reranking.
+
+## Data and Index Configuration
+
+The default relative storage paths are configured in `src/configs/config.py`.
+
+```text
+../VectorStore_v1.0/Chromadb
+../Bm25V1/Bm25v1.0_index
+../Chunk_IDs_v1.0/Chunk_ids
+
+../VectorStore_v2.0/Chromadb
+../Bm25V2/Bm25v2.0_index
+../Chunk_IDs_v2.0/Chunk_ids
+
+../PARENT_CHUNKS
+../GROUND_TRUTH
+```
+
+The FastAPI startup process requires the V1 and V2 ChromaDB directories and BM25 indexes to exist before the server is ready. The application also loads chunk metadata for both versions and optional ground-truth data for evaluation.
+
+## Document Ingestion
+
+Place source documents in a local directory, then run the ingestion script from the `src` directory.
+
+### Build a V1 BM25 Index
 
 ```bash
 cd src
-
-# BM25 index
-python scripts/ingest.py --V 1 --build bm25 --doc_path /path/to/documents
-
-# ChromaDB index
-python scripts/ingest.py --V 1 --build chromadb --doc_path /path/to/documents
-
-# V2 can be selected with --V 2
+python scripts/ingest.py \
+  --V 1 \
+  --build bm25 \
+  --doc_path /absolute/path/to/documents
 ```
 
-4. Run the API:
+### Build a V1 ChromaDB Index
+
+```bash
+python scripts/ingest.py \
+  --V 1 \
+  --build chromadb \
+  --doc_path /absolute/path/to/documents
+```
+
+### Build a V2 BM25 Index
+
+```bash
+python scripts/ingest.py \
+  --V 2 \
+  --build bm25 \
+  --doc_path /absolute/path/to/documents
+```
+
+### Build a V2 ChromaDB Index
+
+```bash
+python scripts/ingest.py \
+  --V 2 \
+  --build chromadb \
+  --doc_path /absolute/path/to/documents
+```
+
+Optional chunking arguments:
+
+```bash
+--chunk_size 512
+--overlap_size 100
+```
+
+For V1, chunking behavior is controlled by the `FILE_TYPES` and `STRATEGY_MAP` mappings in `src/configs/config.py`. For V2, PDF files listed under `complex_documents` use OCR and Hybrid Chunking.
+
+## Run the API
+
+Start the server from the `src` directory:
 
 ```bash
 cd src
 uvicorn main:app --reload
 ```
 
-The application expects the generated ChromaDB, BM25, chunk metadata, and optional ground-truth directories alongside the repository root, as configured in `src/configs/config.py`.
+The application listens on `http://localhost:8000` by default.
 
 ## Evaluation
 
-Place a `ground_truth.json` file in the directory configured by `GROUND_TRUTH_PATH`. Each entry should provide:
+Create `ground_truth.json` under the configured `GROUND_TRUTH_PATH`, for example `../GROUND_TRUTH/ground_truth.json`.
 
 ```json
-{
-  "query": "Example question",
-  "relevant_chunks": ["chunk_1", "chunk_2"]
-}
+[
+  {
+    "query": "What time is breakfast?",
+    "relevant_chunks": ["chunk_1", "chunk_2"]
+  }
+]
 ```
 
-Use the metrics and RAGAS endpoints to compare V1 and V2 with the same query and reranking settings.
+Call the metrics endpoint with a reranking depth:
+
+```bash
+curl -X POST "http://localhost:8000/search-system/metrics evaluation" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "version": "v2",
+    "top_k": 10,
+    "rerank_top_k": 5
+  }'
+```
+
+The metrics endpoint evaluates every ground-truth query and reports:
+
+- Hit Rate
+- Precision
+- Recall
+- F1
+- MRR
+- MAP
+- NDCG
+
+Use the RAGAS endpoint to evaluate one generated answer for:
+
+- Faithfulness
+- Answer Relevancy
+
+## RAGAS Testset Generation
+
+Generate synthetic test data from processed document chunks:
+
+```bash
+cd src
+python scripts/generate_testset.py \
+  --V 2 \
+  --doc_path /absolute/path/to/documents \
+  --testset_path /absolute/path/to/output \
+  --testset_size 10 \
+  --chunk_size 512 \
+  --overlap_size 100 \
+  --min_words 50
+```
+
+The generator creates `knowledge_graph.json` and `testset.jsonl` in the selected output directory.
+
+## Extract Embedded Images
+
+The V2 processor can extract and save deduplicated document images:
+
+```bash
+cd src
+python -c "
+from rag_pipeline.v2.docling_ocr import V2DocumentProcessor
+
+processor = V2DocumentProcessor()
+processor.save_extracted_images(
+    docs_path='/absolute/path/to/documents',
+    image_saved_path='/absolute/path/to/output',
+)
+"
+```

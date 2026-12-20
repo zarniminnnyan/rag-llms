@@ -63,36 +63,65 @@ Both versions provide semantic search, BM25 keyword search, reciprocal rank fusi
 
 ## System Architecture
 
-```text
-Documents
-   |
-   +-- V1: LangChain loading -> adaptive chunking
-   |                         -> BGE embeddings -> ChromaDB
-   |                         -> BM25 index
-   |
-   +-- V2: Docling OCR + V1 -> hierarchy-aware hybrid chunking for scanned pdfs, images and tables 
-                              + V1 chunking strategies for wall of text
-                              
-                             -> BGE embeddings -> ChromaDB
-                             -> BM25 index
+### Document Ingestion
 
-Query -> OpenAI query rewrite
-             |
-             +-> Semantic retrieval -+
-             +-> BM25 retrieval ----+
-                                       |
-                                       v
-                              Reciprocal Rank Fusion
-                                       |
-                                       v
-                                  Cohere rerank
-                                       |
-                         +-------------+-------------+
-                         v                           v
-                  Grounded LLM answer       Retrieval / RAGAS metrics
-                         |
-                         v
-                     API response
+```mermaid
+flowchart LR
+    DOCS["PDF, PNG, JPG & JPEG documents"] --> ROUTER{"Document<br/>router"}
+
+    subgraph V1["V1 · LangChain Pipeline"]
+        direction TB
+        V1LOAD["LangChain document loader"]
+        V1CHUNK["Adaptive chunking"]
+        V1TYPE["Recursive · Fixed-size<br/>Semantic · Hierarchical"]
+        V1LOAD --> V1CHUNK --> V1TYPE
+    end
+
+    subgraph V2["V2 · Docling Pipeline"]
+        direction TB
+        V2OCR["Docling OCR & layout parsing"]
+        V2DOC["Tables · images · page metadata"]
+        V2CHUNK["Hierarchy-aware hybrid chunking"]
+        V2TYPE["Recursive · Fixed-size<br/>Semantic · Hierarchical"]
+        V2OCR --> V2DOC --> V2CHUNK
+        V2OCR --> V2TYPE
+    end
+
+    ROUTER -->|Standard documents| V1
+    ROUTER -->|Scanned PDFs & complex documents| V2
+
+    V1 --> EMB["BGE<br/>bge-base-en-v1.5"]
+    V2 --> EMB
+
+    EMB --> CHROMA1[("V1 ChromaDB")]
+    EMB --> CHROMA2[("V2 ChromaDB")]
+    V1 --> BM25_1[("V1 BM25 index")]
+    V2 --> BM25_2[("V2 BM25 index")]
+```
+
+### Query & Answer Flow
+
+```mermaid
+flowchart LR
+    USER["User query"] --> API["FastAPI endpoint"]
+    API --> REWRITE["OpenAI query rewriting"]
+    REWRITE --> BRANCH{"Select V1 or V2"}
+
+    subgraph RETRIEVAL["Hybrid Retrieval"]
+        direction LR
+        BRANCH --> DENSE["Semantic search<br/>BGE + ChromaDB"]
+        BRANCH --> SPARSE["BM25<br/>keyword search"]
+        DENSE --> RRF["Reciprocal rank fusion"]
+        SPARSE --> RRF
+        RRF --> RERANK["Cohere reranking"]
+    end
+
+    RERANK --> CONTEXT["Reranked context"]
+    CONTEXT --> ANSWER["OpenAI grounded answer"]
+    ANSWER --> RESPONSE["JSON API response"]
+
+    CONTEXT --> METRICS["Retrieval metrics"]
+    ANSWER --> RAGAS["RAGAS evaluation"]
 ```
 
 ## Retrieval Pipelines

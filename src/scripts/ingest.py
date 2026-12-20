@@ -45,7 +45,6 @@ class DocumentIngestor:
         chunks_to_store=documents_processor(
             rag_version=self.rag_version,
             doc_path=self.doc_path,
-            build_search=self.build_search,
             chunk_size=self.chunk_size,
             overlap_size=self.overlap_size
         )

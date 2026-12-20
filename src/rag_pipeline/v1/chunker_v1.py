@@ -12,7 +12,7 @@ from langchain_text_splitters import (
 )
 from langchain_experimental.text_splitter import SemanticChunker  # Semantic chunking
 from configs.config import FILE_TYPES
-from utils.helper_utils import FileClassifier
+from utils.file_classifier import FileClassifier
 
 class ChunkingStrategies:
     """Apply different chunking strategies based on document style."""

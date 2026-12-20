@@ -2,65 +2,15 @@ from langchain_core.documents import Document
 
 from rag_pipeline.v1.chunker_v1 import LangchainProcessor
 from rag_pipeline.v2.chunker_v2 import V2Chunker
-from configs.config import PARENT_CHUNKS_PATH,STRATEGY_MAP
-from pathlib import Path
-from typing import Any
-from collections import defaultdict
+from configs.config import PARENT_CHUNKS_PATH
 
 import json 
 import os 
 
-class FileClassifier:
 
-    """Helper function for choosing chunking strategies. Applied to Version 1 and Version 2"""
-    @staticmethod
-    def group_documents_by_metadata(
-        documents: list[Any]
-    ) -> dict[str, Document]:
-        """Merge pages of the same source into one document."""
-
-        grouped_docs = defaultdict(list)
-
-        for doc in documents:
-            doc_source = doc.metadata.get("source")
-
-            if not doc_source:
-                raise ValueError("metadata is missing")
-            grouped_docs[doc_source].append(doc)
-
-        docs_by_metadata = {}
-
-        for source, pages in grouped_docs.items():
-            docs_by_metadata[source] = Document(
-                metadata=pages[0].metadata.copy(),
-                page_content="\n\n".join(
-                    page.page_content for page in pages
-                )
-            )
-
-        return docs_by_metadata
-
-    @staticmethod
-    def choose_chunking_strategy(
-        files: dict[str, list[str]],
-        docs_by_metadata: dict
-        ) -> dict[str, str]:
-        """Return {source: strategy} for every source."""
-
-
-        # Files not listed in FILE_TYPES fall back to recursive
-        files_strategy = {source: "recursive" for source in docs_by_metadata}
-
-        for file_type, file_names in files.items():
-            for source in docs_by_metadata:
-                # Compare by file name, since source may be a full path
-                if Path(source).name in file_names:
-                    files_strategy[source] = STRATEGY_MAP.get(file_type, "recursive")
-
-        return files_strategy
 
 def collect_chunks(chunked_docs: dict):
-    """Helper function for seperating parent and child chunks in hierarchical docs."""
+    """Helper function for seperating parent and child chunks in hierarchical docs and collection of chunks"""
     all_chunks = []
     parent_store = {}
 
@@ -85,17 +35,26 @@ def collect_chunks(chunked_docs: dict):
 
 
 
-def save_parent_chunks(parent_store:dict):
-
+def save_parent_chunks(parent_store:dict,rag_version:int):
+    
     """ Helper function for saving parent chunks if hierachical chunking method"""
+
+    if rag_version==1:
+        parent_chunk_path=f"{PARENT_CHUNKS_PATH}"
+
+    elif rag_version==2:
+        parent_chunk_path=f"{PARENT_CHUNKS_PATH}"
+ 
+
+    
     os.makedirs(
-            PARENT_CHUNKS_PATH,
+            parent_chunk_path,
             exist_ok=True
         )
 
     with open(
          os.path.join(
-              PARENT_CHUNKS_PATH,
+              parent_chunk_path,
               "parent_chunks.json"
               ),
          "w",
@@ -108,14 +67,13 @@ def save_parent_chunks(parent_store:dict):
                 ensure_ascii=False,
                 indent=4
             )
-            print(f"Parent chunks saved to {PARENT_CHUNKS_PATH}")
+            print(f"Parent chunks saved to {parent_chunk_path}")
 
 
 
 def documents_processor(
     rag_version: int,
     doc_path: str,
-    build_search: str | None = None,
     chunk_size: int = 512,
     overlap_size: int = 100
 ):
@@ -138,26 +96,39 @@ def documents_processor(
 
         chunked_docs = langchain_processor.split_documents(documents_list)
 
-        chunks_to_store, parent_store = collect_chunks(chunked_docs)
+        all_chunks,parent_store = collect_chunks(chunked_docs)
 
     # V2: Advanced document processing
     else:
         v2_chunker = V2Chunker()
 
-        # Docling + HybridChunker
-        hybrid_chunks = v2_chunker.chunk_documents(doc_path)
-
-        # Optional recursive chunking for text-heavy documents
-        recursive_chunks = langchain_processor.split_documents(
-            hybrid_chunks
+        # HybridChunker: complex documents
+        hybrid_chunks = v2_chunker.chunk_documents(
+            doc_path
         )
 
-        chunks_to_store, parent_store = collect_chunks(recursive_chunks)
+        #Recursive chunker: remaining documents
+        documents_list = langchain_processor.load_documents(
+            doc_directory=doc_path,
+            file_type="pdf"
+                    )
 
-    if parent_store and build_search == "chromadb":
-        save_parent_chunks(parent_store)
+        recursive_chunks = langchain_processor.split_documents(
+            documents_list
+        )
 
-    return chunks_to_store
+        recs_chunks,parent_store=collect_chunks(recursive_chunks)
+
+        # Combine both
+        all_chunks = hybrid_chunks + recs_chunks
+
+    if parent_store:
+        save_parent_chunks(
+            parent_store,
+            rag_version=rag_version
+            )
+
+    return all_chunks
 
 
 def chunks_filter_for_testset(

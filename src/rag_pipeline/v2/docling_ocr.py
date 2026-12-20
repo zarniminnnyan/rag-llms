@@ -71,10 +71,10 @@ class V2DocumentProcessor:
         for file_path in document_directory.rglob("*"):
             if file_path.is_file() and file_path.suffix.lower() in supported_extensions:
 
-                # Skip PDFs assigned to complex document processing
+                # Apply Hybrid Chunker to the PDFs that listed in complex documents
                 if (
                     file_path.suffix.lower() == ".pdf"
-                    and file_path.name in FILE_TYPES["complex_documents"]
+                    and file_path.name not in FILE_TYPES["complex_documents"]
                 ):
                     continue
 

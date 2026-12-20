@@ -55,13 +55,11 @@ STRATEGY_MAP = {
 FILE_TYPES = {
     "book": [''],  # Hierarchical chunking
     "faq": [
-        'photonic program.pdf',
-        'molecular.pdf',
-        'core faq.pdf'
+        ''
     ],  # Fixed-size chunking
     "technical_post": [''],  # Semantic chunking
 
     # V2 only: Scanned PDFs and PDFs containing tables.
     # Do not include standalone scanned images.
-    "complex_documents": ['']
+    "complex_documents": ['menu.pdf','program prices.pdf']
 }

@@ -4,16 +4,6 @@
 
 **A production-oriented document retrieval and RAG API for comparing two modern retrieval pipelines.**
 
-[![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![LangChain](https://img.shields.io/badge/LangChain-1C3C3C?style=for-the-badge&logo=langchain&logoColor=white)](https://www.langchain.com/)
-[![Docling](https://img.shields.io/badge/Docling-0B5FFF?style=for-the-badge&logo=docling&logoColor=white)](https://docling-project.github.io/docling/)
-[![ChromaDB](https://img.shields.io/badge/ChromaDB-FF6F00?style=for-the-badge&logo=database&logoColor=white)](https://www.trychroma.com/)
-[![BM25](https://img.shields.io/badge/BM25-333333?style=for-the-badge&logo=search&logoColor=white)](https://github.com/dorianbrown/rank_bm25)
-[![OpenAI](https://img.shields.io/badge/OpenAI-412991?style=for-the-badge&logo=openai&logoColor=white)](https://platform.openai.com/)
-[![Cohere](https://img.shields.io/badge/Cohere-39594D?style=for-the-badge&logo=cohere&logoColor=white)](https://cohere.com/)
-[![RAGAS](https://img.shields.io/badge/RAGAS-7C3AED?style=for-the-badge&logo=databricks&logoColor=white)](https://docs.ragas.io/)
-
 </div>
 
 ## Overview
@@ -44,7 +34,18 @@ Both versions provide semantic search, BM25 keyword search, reciprocal rank fusi
 - Retrieval metrics: Hit Rate, Precision, Recall, F1, MRR, MAP, and NDCG
 - RAGAS evaluation for faithfulness and answer relevancy
 
-## Technology Stack
+## 🛠️ Tech Stack
+
+[![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![LangChain](https://img.shields.io/badge/LangChain-1C3C3C?style=for-the-badge&logo=langchain&logoColor=white)](https://www.langchain.com/)
+[![Docling](https://img.shields.io/badge/Docling-0B5FFF?style=for-the-badge&logo=docling&logoColor=white)](https://docling-project.github.io/docling/)
+[![Sentence_Transformers](https://img.shields.io/badge/Sentence_Transformers-4B8BBE?style=for-the-badge&logo=huggingface&logoColor=white)](https://www.sbert.net/)
+[![ChromaDB](https://img.shields.io/badge/ChromaDB-FF6F00?style=for-the-badge&logo=database&logoColor=white)](https://www.trychroma.com/)
+[![BM25S](https://img.shields.io/badge/BM25S-333333?style=for-the-badge&logo=search&logoColor=white)](https://github.com/xhluca/bm25s)
+[![OpenAI](https://img.shields.io/badge/OpenAI-412991?style=for-the-badge&logo=openai&logoColor=white)](https://platform.openai.com/)
+[![Cohere](https://img.shields.io/badge/Cohere-39594D?style=for-the-badge&logo=cohere&logoColor=white)](https://cohere.com/)
+[![RAGAS](https://img.shields.io/badge/RAGAS-7C3AED?style=for-the-badge&logo=databricks&logoColor=white)](https://docs.ragas.io/)
 
 | Category | Technology |
 | --- | --- |

@@ -70,7 +70,9 @@ Documents
    |                         -> BGE embeddings -> ChromaDB
    |                         -> BM25 index
    |
-   +-- V2: Docling OCR + V1 -> hierarchy-aware hybrid chunking for scanned pdfs, images and tables + V1 chunking strategies for wall of text
+   +-- V2: Docling OCR + V1 -> hierarchy-aware hybrid chunking for scanned pdfs, images and tables 
+                              + V1 chunking strategies for wall of text
+                              
                              -> BGE embeddings -> ChromaDB
                              -> BM25 index
 

@@ -49,6 +49,7 @@ def get_retrieval_resources(request: Request, version: str):
             request.app.state.query_retrieve_v1,
             [request.app.state.bm25_retriever_v1],
             [request.app.state.chunk_metadata_v1],
+            1,
         )
 
     elif version == "v2":
@@ -56,6 +57,7 @@ def get_retrieval_resources(request: Request, version: str):
             request.app.state.query_retrieve_v2,
             [request.app.state.bm25_retriever_v2],
             [request.app.state.chunk_metadata_v2],
+            2,
         )
 
     else:
@@ -74,7 +76,7 @@ async def retrieve_hybrid_candidates(
     version: str,
 ) -> list[list[dict[str, Any]]]:
 
-    query_retrieve, bm25_retrievers, chunk_metadata = (
+    query_retrieve, bm25_retrievers, chunk_metadata, rag_version = (
         get_retrieval_resources(request, version)
     )
 
@@ -85,6 +87,7 @@ async def retrieve_hybrid_candidates(
         results = bm25_retrieve(
             query=query,
             top_k=top_k,
+            rag_version=rag_version,
             bm25_retriever=retriever,
             chunk_metadata=metadata,
         )
@@ -136,7 +139,7 @@ async def semantic_retrieve(
         query=query_request.query
     )
 
-    query_retrieve, _, _ = get_retrieval_resources(
+    query_retrieve, _, _, _ = get_retrieval_resources(
         request,
         query_request.version,
     )
@@ -171,7 +174,7 @@ async def bm25_query_retrieval(
         query=query_request.query
     )
 
-    _, bm25_retrievers, chunk_metadata = get_retrieval_resources(
+    _, bm25_retrievers, chunk_metadata, rag_version = get_retrieval_resources(
         request,
         query_request.version,
     )
@@ -183,6 +186,7 @@ async def bm25_query_retrieval(
         results = bm25_retrieve(
             query=rewritten_query,
             top_k=query_request.top_k,
+            rag_version=rag_version,
             bm25_retriever=retriever,
             chunk_metadata=metadata,
         )

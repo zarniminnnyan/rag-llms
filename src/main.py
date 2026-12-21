@@ -60,6 +60,7 @@ async def lifespan(app: FastAPI):
     app.state.query_retrieve_v1 = SemanticSearchRetrieval(
         vectorstore=app.state.vectorstore_db_v1,
         embedding_model=app.state.embedding_model,
+        rag_version=1,
     )
 
     app.state.bm25_retriever_v1 = bm25s.BM25.load(
@@ -80,6 +81,7 @@ async def lifespan(app: FastAPI):
     app.state.query_retrieve_v2 = SemanticSearchRetrieval(
         vectorstore=app.state.vectorstore_db_v2,
         embedding_model=app.state.embedding_model,
+        rag_version=2,
     )
 
     app.state.bm25_retriever_v2 = bm25s.BM25.load(

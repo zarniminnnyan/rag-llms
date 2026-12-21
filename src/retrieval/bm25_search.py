@@ -6,7 +6,7 @@ import json
 from langchain_core.documents import Document
 from typing import Callable, Any
 
-from configs.config import PARENT_CHUNKS_PATH
+from configs.config import PARENT_CHUNKS_PATH_V1,PARENT_CHUNKS_PATH_V2
 
 
 def build_bm25_index(
@@ -47,6 +47,7 @@ def build_bm25_index(
 def bm25_retrieve(
     query: str,
     top_k: int,
+    rag_version:int,
     bm25_retriever: Callable,
     chunk_metadata: list[dict[str, Any]]
 ):
@@ -65,8 +66,14 @@ def bm25_retrieve(
     )
 
     # Load parent chunks
+    if rag_version==1:
+        parent_chunk_path=f"{PARENT_CHUNKS_PATH_V1}"
+    
+    elif rag_version==2:
+        parent_chunk_path=f"{PARENT_CHUNKS_PATH_V2}"
+
     parent_chunks_file = os.path.join(
-        PARENT_CHUNKS_PATH,
+        parent_chunk_path,
         "parent_chunks.json"
     )
 

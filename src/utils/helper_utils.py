@@ -2,7 +2,7 @@ from langchain_core.documents import Document
 
 from rag_pipeline.v1.chunker_v1 import LangchainProcessor
 from rag_pipeline.v2.chunker_v2 import V2Chunker
-from configs.config import PARENT_CHUNKS_PATH
+from configs.config import PARENT_CHUNKS_PATH_V1,PARENT_CHUNKS_PATH_V2
 
 import json 
 import os 
@@ -40,10 +40,10 @@ def save_parent_chunks(parent_store:dict,rag_version:int):
     """ Helper function for saving parent chunks if hierachical chunking method"""
 
     if rag_version==1:
-        parent_chunk_path=f"{PARENT_CHUNKS_PATH}"
+        parent_chunk_path=f"{PARENT_CHUNKS_PATH_V1}"
 
     elif rag_version==2:
-        parent_chunk_path=f"{PARENT_CHUNKS_PATH}"
+        parent_chunk_path=f"{PARENT_CHUNKS_PATH_V2}"
  
 
     

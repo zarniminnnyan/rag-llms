@@ -5,7 +5,7 @@ import json
 
 from embedder.embedding import EmbeddingManager
 from retrieval.vectorstore import VectorStore
-from configs.config import PARENT_CHUNKS_PATH
+from configs.config import PARENT_CHUNKS_PATH_V1,PARENT_CHUNKS_PATH_V2
 
 
 class SemanticSearchRetrieval:
@@ -14,14 +14,21 @@ class SemanticSearchRetrieval:
     def __init__(
         self,
         vectorstore: VectorStore,
-        embedding_model: EmbeddingManager
+        embedding_model: EmbeddingManager,
+        rag_version:int
     ):
         self.collection = vectorstore
         self.embedding_model = embedding_model
 
         # Load parent chunks once during initialization
+        if rag_version==1:
+            parent_chunk_path=f"{PARENT_CHUNKS_PATH_V1}"
+        
+        elif rag_version==2:
+            parent_chunk_path=f"{PARENT_CHUNKS_PATH_V2}"
+
         parent_chunks_file = os.path.join(
-            PARENT_CHUNKS_PATH,
+            parent_chunk_path,
             "parent_chunks.json"
         )
 

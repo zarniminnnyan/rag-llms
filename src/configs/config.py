@@ -31,7 +31,9 @@ V2_CHUNK_IDS_PATH="../Chunk_IDs_v2.0/Chunk_ids"
 
 # -----Parent chunks and Ground truth path ----------------
 
-PARENT_CHUNKS_PATH="../PARENT_CHUNKS"
+PARENT_CHUNKS_PATH_V1="../PARENT_CHUNKS/v1"
+PARENT_CHUNKS_PATH_V2="../PARENT_CHUNKS/v2"
+
 GROUND_TRUTH_PATH="../GROUND_TRUTH"
 
 # ---------------- Chunking Strategy Configuration ----------------

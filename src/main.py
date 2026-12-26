@@ -1,6 +1,11 @@
-
 import os
 import bm25s
+
+from observe import setup_tracing
+# Initialize Phoenix tracing before importing RAG components
+tracer_provider = setup_tracing()
+
+# ---------------- Imports ----------------
 
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
@@ -9,7 +14,6 @@ from configs.config import (
     V1_CHROMADB_PATH,
     V1_BM25_PATH,
     V1_CHUNK_IDS_PATH,
-
 
     V2_CHROMADB_PATH,
     V2_CHUNK_IDS_PATH,
@@ -31,6 +35,8 @@ from utils.helper_utils import (
 from routers import search
 
 
+# ---------------- Application Lifespan ----------------
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
@@ -40,8 +46,8 @@ async def lifespan(app: FastAPI):
         V1_BM25_PATH,
 
         V2_CHROMADB_PATH,
-        V2_BM25_PATH
-     ]
+        V2_BM25_PATH,
+    ]
 
     for path in required_paths:
         if not os.path.isdir(path):
@@ -87,14 +93,12 @@ async def lifespan(app: FastAPI):
     app.state.bm25_retriever_v2 = bm25s.BM25.load(
         V2_BM25_PATH
     )
-   
 
     app.state.chunk_metadata_v2, _ = get_chunk_ids(
         V2_CHUNK_IDS_PATH
     )
 
-
-    # ---------------- Shared resources ----------------
+    # ---------------- Shared Resources ----------------
 
     app.state.ground_truth = get_ground_truth(
         GROUND_TRUTH_PATH
@@ -110,14 +114,18 @@ async def lifespan(app: FastAPI):
 
     yield
 
-    # Cleanup
+    # ---------------- Cleanup ----------------
+
     app.state.embedding_model = None
     app.state.vectorstore_db_v1 = None
     app.state.vectorstore_db_v2 = None
     app.state.query_retrieve_v1 = None
     app.state.query_retrieve_v2 = None
+
     print("Application resources released.")
 
+
+# ---------------- FastAPI Application ----------------
 
 app = FastAPI(lifespan=lifespan)
 

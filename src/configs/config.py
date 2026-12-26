@@ -55,7 +55,15 @@ STRATEGY_MAP = {
 
 # Assign PDF filenames to their corresponding document types.
 FILE_TYPES = {
-    "book": [''],  # Hierarchical chunking
+    "book": [
+        'all three programs.pdf',
+        'core faq.pdf',
+        'Light & Sound therapies.pdf',
+        'molecular.pdf', 
+        'ozone sessions.pdf',
+        'photonic program.pdf',
+        'Rooms.pdf'
+        ],  # Hierarchical chunking
     "faq": [
         ''
     ],  # Fixed-size chunking

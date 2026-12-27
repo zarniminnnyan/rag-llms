@@ -1,12 +1,6 @@
 import os
 import bm25s
 
-from observe import setup_tracing
-# Initialize Phoenix tracing before importing RAG components
-tracer_provider = setup_tracing()
-
-# ---------------- Imports ----------------
-
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 

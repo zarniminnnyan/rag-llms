@@ -41,7 +41,7 @@ Chunk_IDs_v1.0/Chunk_ids
 VectorStore_v2.0/Chromadb
 Bm25V2/Bm25v2.0_index
 Chunk_IDs_v2.0/Chunk_ids
-
+RAGAS_testset/
 
 PARENT_CHUNKS/
 documents/

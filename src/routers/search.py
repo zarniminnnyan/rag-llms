@@ -1,4 +1,10 @@
 
+from observe import setup_tracing
+# Initialize Phoenix tracing before importing RAG components
+tracer_provider = setup_tracing()
+tracer=tracer_provider.get_tracer(__name__)
+# ---------------- Imports ----------------
+
 from fastapi import APIRouter, Request, HTTPException
 
 from typing import Any
@@ -68,7 +74,7 @@ def get_retrieval_resources(request: Request, version: str):
 
 
 # ---------------- Retrieval functions ----------------
-
+@tracer.chain
 async def retrieve_hybrid_candidates(
     request: Request,
     query: str,
@@ -102,6 +108,7 @@ async def retrieve_hybrid_candidates(
     return bm25_rankings + [semantic_results]
 
 
+@tracer.chain
 async def retrieve_reranked_results(
     request: Request,
     query: str,
@@ -161,6 +168,7 @@ async def semantic_retrieve(
 
 # ---------------- BM25 search ----------------
 
+@tracer.chain
 @router.post(
     "/bm25 search",
     response_model=QueryResponse,
@@ -211,7 +219,7 @@ async def bm25_query_retrieval(
 
 
 # ---------------- RRF hybrid search ----------------
-
+@tracer.chain
 @router.post(
     "/rrf-hybrid search",
     response_model=QueryResponse,
@@ -247,7 +255,7 @@ async def rrf_hybrid_search(
 
 
 # ---------------- Rerank search ----------------
-
+@tracer.chain
 @router.post(
     "/rerank search",
     response_model=QueryResponse,
@@ -452,7 +460,7 @@ async def rag_llm_eval(
 
 
 # ---------------- LLM generation ----------------
-
+@tracer.chain
 @router.post(
     "/llm/generate",
     response_model=QueryResponse,
